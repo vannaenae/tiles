@@ -361,6 +361,18 @@ T = {
 "Hide Tiles": ("Ocultar Tiles", "Masquer Tiles", "Tiles ausblenden"),
 "Report an Issue": ("Informar de un problema", "Signaler un problème", "Problem melden"),
 "Tiled": ("En mosaico", "En mosaïque", "Gekachelt"), "Floating": ("Flotante", "Flottante", "Schwebend"),
+"No windows to save": ("No hay ventanas que guardar", "Aucune fenêtre à enregistrer", "Keine Fenster zum Sichern"),
+"Retiled": ("Ordenado", "Rangé", "Aufgeräumt"),
+"Tiling on": ("Mosaico activado", "Mosaïque activée", "Kacheln an"), "Tiling off": ("Mosaico desactivado", "Mosaïque désactivée", "Kacheln aus"),
+"Side by side": ("Lado a lado", "Côte à côte", "Nebeneinander"), "Tabs": ("Pestañas", "Onglets", "Tabs"),
+"Sent to %@": ("Enviada a %@", "Envoyée vers %@", "Gesendet an %@"),
+"Unknown command: %@": ("Comando desconocido: %@", "Commande inconnue : %@", "Unbekannter Befehl: %@"),
+"Tabbed together · %@ puts them side by side": ("En pestañas · %@ las pone lado a lado", "En onglets · %@ les met côte à côte", "Als Tabs · %@ legt sie nebeneinander"),
+"Stacked · click the badge to flip": ("Apiladas · haz clic en el número para cambiar", "Empilées · cliquez sur le chiffre pour alterner", "Gestapelt · Zahl anklicken zum Wechseln"),
+"Centre works on floating windows and in Scrolling": ("Centrar funciona con ventanas flotantes y en Scrolling", "Centrer marche avec les fenêtres flottantes et en Scrolling", "Zentrieren geht bei schwebenden Fenstern und in Scrolling"),
+"Nothing shares this tile yet · ⌥-drag a window onto it": ("Nada comparte aún este mosaico · arrastra una ventana encima con ⌥", "Rien ne partage encore cette tuile · glissez-y une fenêtre avec ⌥", "Diese Kachel wird noch nicht geteilt · Fenster mit ⌥ darauf ziehen"),
+"Overview · zoom in on a window to open it": ("Vista general · acerca una ventana para abrirla", "Vue d'ensemble · zoomez sur une fenêtre pour l'ouvrir", "Übersicht · zum Öffnen in ein Fenster zoomen"),
+"Widths work in the Scrolling layout": ("Los anchos funcionan en Scrolling", "Les largeurs marchent en Scrolling", "Breiten gibt es im Layout Scrolling"),
 "Config error": ("Error de configuración", "Erreur de configuration", "Konfigurationsfehler"),
 # Tour
 "⌃ is Control, ⌥ is Option, ⇧ is Shift": ("⌃ es Control, ⌥ es Opción, ⇧ es Mayúsculas", "⌃ est Contrôle, ⌥ est Option, ⇧ est Majuscule", "⌃ ist Control, ⌥ ist Option, ⇧ ist Umschalt"),
@@ -413,7 +425,7 @@ T = {
 "Smaller gaps": ("Espacios más pequeños", "Espaces plus petits", "Kleinere Abstände"),
 "Bring this setup back": ("Recuperar este montaje", "Remettre cette configuration", "Dieses Setup zurückholen"),
 "Undo bringing a setup back": ("Deshacer la recuperación del montaje", "Annuler la remise en place", "Zurückholen widerrufen"),
-"Change the window's width (Scrolling)": ("Cambiar el ancho de la ventana (Desplazamiento)", "Changer la largeur de la fenêtre (Défilement)", "Fensterbreite ändern (Scrollen)"),
+"Change the window's width (Scrolling)": ("Cambiar el ancho de la ventana (Scrolling)", "Changer la largeur de la fenêtre (Scrolling)", "Fensterbreite ändern (Scrolling)"),
 "Centre the window": ("Centrar la ventana", "Centrer la fenêtre", "Fenster zentrieren"),
 "Show the welcome tour": ("Mostrar la visita de bienvenida", "Afficher la visite de bienvenue", "Willkommenstour anzeigen"),
 "Screens and setups": ("Pantallas y montajes", "Écrans et configurations", "Bildschirme und Setups"),
@@ -421,6 +433,7 @@ T = {
 
 # One per desktop, layout and direction.
 for n in range(1, 10):
+    T[f"Desktop {n}"] = (f"Escritorio {n}", f"Bureau {n}", f"Schreibtisch {n}")
     T[f"Go to desktop {n}"] = (f"Ir al escritorio {n}", f"Aller au bureau {n}", f"Zu Schreibtisch {n}")
     T[f"Send the window to desktop {n}"] = (f"Enviar la ventana al escritorio {n}", f"Envoyer la fenêtre au bureau {n}", f"Fenster an Schreibtisch {n} senden")
 for name in ["Dwindle", "Master & Stack", "Wide Master", "Centered Master (Ultrawide)", "Columns", "Thirds", "Rows", "Grid", "Monocle", "Scrolling", "Float (Off)"]:

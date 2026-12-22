@@ -1390,7 +1390,8 @@ final class TilingManager {
             order.insert(id, at: min(at + 1, order.count))
             orders[to] = order
         }
-        onMessage?(config.stackTabs ? "Tabbed together · \(config.label(for: .toggleNest)) puts them side by side" : "Stacked · click the badge to flip")
+        onMessage?(config.stackTabs
+                   ? String(format: NSLocalizedString("Tabbed together · %@ puts them side by side", comment: "Message"), config.label(for: .toggleNest)) : "Stacked · click the badge to flip")
     }
 
     private func displayID(of id: WindowID) -> String? {
@@ -1630,7 +1631,7 @@ final class TilingManager {
             userChanged()
             refresh()
             if let neighbour, neighbour != id { focus(neighbour) } else { rest(on: d) }
-            onMessage?("Sent to \(config.workspaceName(number))")
+            onMessage?(String(format: NSLocalizedString("Sent to %@", comment: "Message: a desktop"), NSLocalizedString(config.workspaceName(number), comment: "Desktop")))
 
         case .toggleTiling, .showShortcuts, .findWindow, .showTour:
             break
@@ -1822,7 +1823,9 @@ final class TilingManager {
     private func autosave() {
         guard !displays.isEmpty else { return }
         var store = SceneStore.load(from: Self.scenesURL)
-        if store.autosave(currentScene(), for: displays.map(\.id)) { try? store.write(to: Self.scenesURL) }
+        guard store.autosave(currentScene(), for: displays.map(\.id)) else { return }
+        pinned[Self.setup(displays)] = nil // this setup follows along again, so the view saved earlier is history
+        try? store.write(to: Self.scenesURL)
     }
 
     /// Saves the arrangement for the connected displays because the user asked: from now on this is

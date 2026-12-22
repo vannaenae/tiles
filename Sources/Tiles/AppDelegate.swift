@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             if let command = Command(name: name) {
                 manager.perform(command)
             } else {
-                flash("Unknown command: \(name.prefix(40))")
+                flash(String(format: NSLocalizedString("Unknown command: %@", comment: "Message"), String(name.prefix(40))))
             }
         }
     }
@@ -350,7 +350,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                                     action: nil, keyEquivalent: "")
             let spaceMenu = NSMenu()
             for n in Workspaces.numbers where n <= 5 || used.contains(n) {
-                let name = config.workspaceName(n)
+                let name = NSLocalizedString(config.workspaceName(n), comment: "Desktop")
                 let title = name == "Desktop \(n)" ? name : "\(n) · \(name)"
                 let entry = item(title + (used.contains(n) && n != active ? "  •" : ""), #selector(pickWorkspace(_:)))
                 entry.representedObject = [display.id, String(n)]
