@@ -7,7 +7,7 @@
 <p align="center"><b>A free, open-source auto-tiling window manager for macOS.</b><br>
 Every window snaps into place the moment it opens. Every screen gets the right layout. Your desk setup comes back when you dock.</p>
 
-<p align="center"><a href="https://the-tiles.vercel.app/">Website</a> · <a href="https://the-tiles.vercel.app/how-it-works.html">How it works</a> · <a href="https://github.com/vannaenae/tiles/releases/latest">Download</a> · <a href="#keyboard-shortcuts">Shortcuts</a></p>
+<p align="center"><a href="https://the-tiles.vercel.app/">Website</a> · <a href="https://the-tiles.vercel.app/how-it-works.html">How it works</a> · <a href="https://github.com/vannaenae/tiles/releases/latest">Download</a> · <a href="#whats-new">What's new</a> · <a href="#keyboard-shortcuts">Shortcuts</a></p>
 
 <p align="center"><a href="https://the-tiles.vercel.app/"><img src="docs/img/demo.gif" width="800" alt="Four real app windows on a MacBook: dragging one onto another swaps them, then the layout changes through Master and Stack, Center Stage, Columns, Thirds and Grid"></a><br><sub>The interactive demo from the <a href="https://the-tiles.vercel.app/">website</a>: drag the windows yourself there.</sub></p>
 
@@ -33,6 +33,24 @@ curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.s
 <sub>The dashboard and the screenshots further down are Tiles running on a real Mac (GitHub's macOS test machine, 1024×768). The animation at the top is the website's demo, which runs the same layout maths as the app.</sub>
 
 ---
+
+## What's new
+
+### 0.11.1 · 22 December 2026
+
+- **Restore All Defaults always works**, even when your settings file has a mistake in it. So do applying a profile and importing settings. Your old file is kept next to the new one.
+- **Updates tidy up after themselves.** Tiles no longer keeps GitHub's cookies or a network cache, and it deletes the downloaded copy the next time it opens. Anything older versions left behind goes too.
+- **Uninstalling removes more.** The Terminal command also clears the small preferences file macOS keeps for Tiles.
+
+### 0.11.0 · 22 December 2026
+
+- **Unplug and plug in.** Tiles keeps a separate view for each set of screens. Unplug and your laptop view comes back; plug in again and your desk view does.
+- **Setups page in Settings.** See each view, name it, and choose whether it comes back the way you left it or exactly the way you saved it with `⌃⌥S`. `⌃⌥Z` undoes a switch.
+- **Apps you closed on the go** go back to their place at the desk if you open them again before you plug in.
+- **Warnings** when Stage Manager, macOS's own tiling or a common window manager such as Rectangle is moving your windows too.
+- **Shortcuts follow your keyboard layout.**
+
+Older versions are on the [Releases page](https://github.com/vannaenae/tiles/releases).
 
 ## Why Tiles
 
@@ -329,7 +347,9 @@ Tiles collects nothing. Its only network traffic is the update check with GitHub
 
 ## Releasing (maintainers)
 
-Push a tag such as `v0.2.0`. The Release workflow tests, builds a universal app, and publishes it. It signs with your Developer ID when these repository secrets exist (Settings → Secrets and variables → Actions):
+First add the version to [What's new](#whats-new) and run `python3 scripts/site-pages.py`, which puts it on the website. The release notes come from there too, and the Release workflow stops if it's missing. The full list is in [AGENTS.md](AGENTS.md#every-release).
+
+Then push a tag such as `v0.2.0`. The Release workflow tests, builds a universal app, and publishes it. It signs with your Developer ID when these repository secrets exist (Settings → Secrets and variables → Actions):
 
 | Secret | What it is |
 |---|---|

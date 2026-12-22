@@ -9,8 +9,8 @@ Tiles is a macOS tiling window manager: a Swift package with a pure core and an 
 - `Sources/Tiles/`: the app. `TilingManager` is the event loop, `AppDelegate` owns the menu bar and lifecycle.
 - `scripts/`: `build-app.sh` (makes `dist/Tiles.app`), `e2e.swift` (real keyboard and mouse test),
   `virtual-display.m` (a pretend monitor for it),
-  `tiles` (CLI), `localize.py` (translations), `site-pages.py` (fills the website's terms, privacy and support
-  pages from the `.md` files; run it after editing one).
+  `tiles` (CLI), `localize.py` (translations), `site-pages.py` (fills the website's terms, privacy, support
+  and what's-new pages from the `.md` files; run it after editing one).
 - `STATE_MACHINES.md`: every state machine in the app. Read it before touching timers, flags or `Date`s.
 
 ## Check your work
@@ -30,6 +30,18 @@ on a GitHub Mac.
 - See things: `tiles status` prints JSON with `phase`, `tilingEnabled`, `displays` (layout, workspace,
   window count), `update` and a plain-language `problem` when something is wrong. Check it before
   concluding Tiles is broken.
+
+## Every release
+
+The README and the website say what's new, every time:
+
+1. Add `### x.y.z · date` at the top of "What's new" in `README.md`, in plain words a user understands. Correct
+   anything else in the README the release changes (features, shortcuts, config keys).
+2. Do the same on the website (`docs/`): claims, features and screenshots that changed, and the version in the
+   footers. If Tiles now stores or sends something different, update `PRIVACY.md` and `SUPPORT.md` first.
+3. Run `python3 scripts/site-pages.py`. It fills `docs/whats-new.html` and the legal pages.
+4. Run the `End-to-end test` workflow, then `Release`. The release notes are the README entry; without it, or
+   without the website page, the release stops.
 
 ## Rules of thumb
 

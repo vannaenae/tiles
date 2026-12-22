@@ -29,6 +29,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      # The notes are this version's "What's new" in the README. Missing there or on the website: no release.
+      - name: What's new
+        run: |
+          NEW="$(awk -v v="${TAG#v}" '/^##/ { on = ($1 == "###" && $2 == v); next } on' README.md)"
+          [ -n "$NEW" ] || { echo "Add '### ${TAG#v} · date' to What's new in README.md first"; exit 1; }
+          grep -qF ">${TAG#v} ·" docs/whats-new.html || { echo "Run python3 scripts/site-pages.py first"; exit 1; }
+          { echo "WHATS_NEW<<END_OF_NOTES"; echo "$NEW"; echo "END_OF_NOTES"; } >> "$GITHUB_ENV"
       - name: Test
         run: swift test
 
@@ -78,6 +85,9 @@ jobs:
             dist/install.sh
           generate_release_notes: true
           body: |
+            ## What's new
+            ${{ env.WHATS_NEW }}
+
             ## Install from Terminal (easiest)
             ```bash
             curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash

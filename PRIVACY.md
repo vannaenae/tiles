@@ -34,7 +34,7 @@ Tiles saves a few files on your Mac so it can remember your setup. They never le
 
 If you export your settings, the file goes wherever you choose to save it.
 
-macOS also keeps a few things of its own for Tiles, as it does for any app: a network cache and cookies from GitHub (see [Network](#network-update-checks)), a temporary copy of an update you installed, and a line in the system log if your settings file or Launch at Login has a problem.
+When you install an update, the downloaded copy sits in macOS's temporary folder. From version 0.11.1, Tiles deletes it the next time it opens. macOS also keeps a line in its system log if your settings file or Launch at Login has a problem.
 
 We can't see any of these files. You can open, edit or delete them at any time.
 
@@ -68,7 +68,7 @@ When you click **Install**, Tiles downloads the new version from:
 
 Before installing, Tiles checks that the download is signed by the Tiles developer (team ID GQ638955FB). If it isn't, Tiles doesn't install it.
 
-These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). Tiles adds no identifiers, no settings and nothing about your windows. When you install an update from inside Tiles, GitHub may set its own cookies, which can include an ID that GitHub made up. macOS keeps them for Tiles and may send them back to GitHub with later checks. Tiles doesn't read or use them.
+These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). Tiles adds no identifiers, no settings and nothing about your windows. From version 0.11.1, Tiles refuses cookies and keeps no network cache. In earlier versions, macOS could keep cookies that GitHub set when you installed an update, and send them back to GitHub with later checks. Version 0.11.1 deletes those cookies and the old cache the first time it opens.
 
 **Turn it off:** in Tiles, go to **Settings → General → Updates** and switch off **Check for updates automatically**. Or set `"checkForUpdates": false` in `~/.config/tiles/config.json`. Update checks are on by default.
 
@@ -127,4 +127,4 @@ For the Mac App Store listing ("App Privacy" in App Store Connect):
 Notes for whoever fills in the form:
 
 - Everything Tiles saves stays on the Mac. Apple counts data handled only on the device as not collected.
-- The update check adds no identifiers of its own. GitHub may set cookies when an update is downloaded. If the App Store build leaves out the built-in updater, because the App Store delivers updates, then the App Store copy makes no network requests at all.
+- The update check adds no identifiers and refuses cookies. If the App Store build leaves out the built-in updater, because the App Store delivers updates, then the App Store copy makes no network requests at all.

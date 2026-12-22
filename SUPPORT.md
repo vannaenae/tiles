@@ -153,7 +153,7 @@ First, turn off **Launch at login** in **Settings → General** if you turned it
 curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall
 ```
 
-This quits Tiles and removes the app and the `tiles` command. Your settings stay, so delete them too if you want:
+This quits Tiles and removes the app, the `tiles` command and its preferences. Your settings and setups stay, so delete them too if you want:
 
 ```bash
 rm -rf ~/.config/tiles "$HOME/Library/Application Support/Tiles"
@@ -165,11 +165,11 @@ rm -rf ~/.config/tiles "$HOME/Library/Application Support/Tiles"
 brew uninstall --zap --cask tiles
 ```
 
-`--zap` also removes your settings folders.
+`--zap` also removes your settings and setups.
 
 **If you installed by hand:** quit Tiles, drag `Tiles.app` from Applications to the Trash (Bin), then delete `~/.config/tiles` and `~/Library/Application Support/Tiles`.
 
-To clear the last of its preferences too, whichever way you installed it:
+If you didn't use the Terminal command, clear its preferences too:
 
 ```bash
 defaults delete io.github.vannaenae.tiles
