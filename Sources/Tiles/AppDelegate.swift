@@ -82,7 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             self.scheduleStatusWrite()
             // Something you asked for. The daily check stays quiet.
             switch self.updater.phase {
-            case .downloading, .installing, .failed: self.flash(self.updater.status)
+            case .downloading, .installing: self.flash(self.updater.status)
+            // A whole sentence: too wide for the menu bar.
+            case .failed: self.notice.show(NSLocalizedString("Tiles couldn't update", comment: "Notice"), self.updater.status)
             default: break
             }
         }
@@ -100,6 +102,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             forName: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil, queue: .main) { [weak self] _ in
             if KeyCodes.followKeyboard() { self?.registerHotKeys() }
         }
+
+        configStore.onSetAside = { [weak self] copy in
+            self?.notice.show(NSLocalizedString("Your settings file had a mistake in it", comment: "Notice"),
+                              String(format: NSLocalizedString("Tiles started a new one and kept yours next to it, as %@.", comment: "Notice"), copy))
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { [weak self] _ in self?.manager.sessionIsEnding() }
 
         if configStore.lastError != nil { flash("Config error") }
         checkPermission()
@@ -142,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     func applicationWillTerminate(_ notification: Notification) {
         try? FileManager.default.removeItem(at: Self.statusURL)
+        settingsModel?.close() // a setting changed a moment ago
         guard phase.hasStarted else { return }
         manager.flushAutosave()
         // Windows on hidden workspaces always come back, whatever the setting.
@@ -303,7 +313,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
 
         if let error = configStore.lastError {
-            menu.addItem(item("⚠︎ Your config file has a mistake: \(error)", #selector(editConfig)))
+            let line = configStore.isBroken
+                ? NSLocalizedString("⚠︎ Your config file has a mistake: %@", comment: "Menu item")
+                : NSLocalizedString("⚠︎ Couldn't save your settings: %@", comment: "Menu item")
+            menu.addItem(item(String(format: line, error), #selector(editConfig)))
             menu.addItem(.separator())
         }
 
@@ -414,7 +427,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         options.submenu = optionsMenu
         menu.addItem(options)
 
-        menu.addItem(item("Find Window…", #selector(findWindow)))
+        if manager.isEnabled { menu.addItem(item("Find Window…", #selector(findWindow))) }
         menu.addItem(item("Show Shortcuts", #selector(showShortcuts)))
         menu.addItem(item("Welcome Tour…", #selector(showTour)))
         menu.addItem(item("How Tiles Works…", #selector(openHowItWorks)))
@@ -593,7 +606,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         NSApp.activate(ignoringOtherApps: true)
         if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
         settingsWindow?.makeKeyAndOrderFront(nil)
+        manager.scheduleRefresh(after: 0.3) // tab strips under this window hide
     }
+
+    func windowDidMove(_ notification: Notification) { manager.scheduleRefresh(after: 0.3) }
 
     func windowWillClose(_ notification: Notification) {
         guard let window = settingsWindow, (notification.object as? NSWindow) === window else { return }

@@ -39,7 +39,8 @@ final class TilingManager {
     /// The same, for setups the user saved by hand. These are what comes back, not the last state.
     private var pinned: [String: Arrangement] = [:]
     /// Just after login or docking, apps are still opening windows: they go where this scene has them.
-    private var settling: (back: Remembered, until: Date)?
+    /// `switched` are the displays where you've gone to another desktop since: those stay there.
+    private var settling: (back: Remembered, until: Date, switched: Set<String>)?
     /// Known windows that are on another macOS desktop (Space) right now.
     private var away = Set<WindowID>()
     /// Window → the Tiles desktop its display showed when that Space was left, to show it again on return.
@@ -160,7 +161,7 @@ final class TilingManager {
         undoSnapshot = nil
         // After a restart, apps keep opening windows for a while. They go to their places too,
         // and a half-opened session is never saved over the real one.
-        if let back { settling = (back, Date().addingTimeInterval(90)) }
+        if let back { settling = (back, Date().addingTimeInterval(90), []) }
         autosaveBlockedUntil = Date().addingTimeInterval(settling == nil ? 20 : 90)
     }
 
@@ -333,6 +334,7 @@ final class TilingManager {
         autosaveBlockedUntil = Date().addingTimeInterval(8)
         undoSnapshot = nil
         settling = nil
+        desktopWhenLeft = [:] // those were the other screens' desktops
         zoomed = [:]
         overview = []
         displays = new
@@ -349,7 +351,7 @@ final class TilingManager {
         }
         guard config.autoRestoreScenes else { return }
         if let back {
-            settling = (back, Date().addingTimeInterval(8))
+            settling = (back, Date().addingTimeInterval(8), [])
             onNotice?(setupTitle, NSLocalizedString("Your windows are back where you left them.", comment: "Docking notice") + undoHint)
         } else {
             onNotice?(setupTitle, NSLocalizedString("New set of screens. Arrange your windows how you like and Tiles will bring them back like that next time.", comment: "Docking notice"))
@@ -477,6 +479,8 @@ final class TilingManager {
                 for key in remembered.keys { remembered[key]?.replace(old, with: new) }
                 for key in pinned.keys { pinned[key]?.replace(old, with: new) }
                 originalFrames[new] = originalFrames[old]
+                floatOverrides[new] = floatOverrides.removeValue(forKey: old)
+                for (d, id) in zoomed where id == old { zoomed[d] = new }
                 windows[old] = nil
             }
         }
@@ -484,12 +488,16 @@ final class TilingManager {
         // Windows on another macOS desktop disappear from Accessibility until you go back there.
         // They keep their tile, their number and their tabs meanwhile.
         // (Switching desktops and back used to scramble them.)
-        let missing = Set(windows.keys).subtracting(found.keys)
+        let missing = Set(windows.keys).union(floatingWindows.keys).subtracting(found.keys).subtracting(floating.keys)
         let candidates = Date().timeIntervalSince(lastSpaceChange) < 2 ? missing : missing.intersection(away)
         let wereAway = away
         away = candidates.isEmpty ? [] : existingWindowIDs(among: candidates)
         for id in away {
-            found[id] = windows[id]
+            guard let window = windows[id] else {
+                floating[id] = floatingWindows[id]
+                continue
+            }
+            found[id] = window
             frames[id] = targetFrames[id] ?? lastFrames[id]
         }
         windows = found
@@ -557,11 +565,15 @@ final class TilingManager {
         let arrivals = Set(newOrders.values.joined()).subtracting(orders.values.joined())
         orders = newOrders
 
-        // Back on a macOS desktop: show the Tiles desktop it had when you left it.
+        // Back on a macOS desktop: show the Tiles desktop it had when you left it, or the one
+        // with the window you came back for (picked in Find Window, or with ⌘-Tab).
         let returned = wereAway.intersection(nowVisible)
         if !returned.isEmpty {
             for display in displays {
-                if let n = (orders[display.id] ?? []).lazy.filter(returned.contains).compactMap({ self.desktopWhenLeft[$0] }).first {
+                let here = (orders[display.id] ?? []).filter(returned.contains)
+                if let id = focused?.id, here.contains(id) {
+                    switchWorkspace(on: display.id, to: workspaces.workspace(of: id, on: display.id))
+                } else if let n = here.lazy.compactMap({ self.desktopWhenLeft[$0] }).first {
                     switchWorkspace(on: display.id, to: n)
                 }
             }
@@ -573,7 +585,18 @@ final class TilingManager {
             undoSnapshot = arrangement == before ? nil : before
             forgetUndoLater()
         } else if let settling, !arrivals.isEmpty {
-            if Date() < settling.until { arrangement = bringBack(settling.back) } else { self.settling = nil }
+            if Date() < settling.until {
+                let now = arrangement
+                var next = bringBack(settling.back)
+                if !settling.switched.isEmpty { next.workspaceLayouts.merge(now.workspaceLayouts) { $1 } }
+                for d in settling.switched {
+                    next.workspaces.show(now.workspaces.active(on: d), on: d)
+                    next.layouts[d] = now.layouts[d]
+                }
+                arrangement = next
+            } else {
+                self.settling = nil
+            }
         }
         apply(currentFrames: frames, focused: focused)
         if structureChanged { scheduleAutosave() }
@@ -834,6 +857,7 @@ final class TilingManager {
             onMessage?(config.workspaceName(number))
             return
         }
+        settling?.switched.insert(d)
         switchWorkspace(on: d, to: number)
         refresh()
         if let first = visibleOrder(d).first { focus(first) } else { rest(on: d) }
@@ -881,6 +905,7 @@ final class TilingManager {
     func jump(to id: WindowID) {
         guard let window = windows[id] ?? floatingWindows[id] else { return }
         if let d = displayID(of: id), !workspaces.isShown(id, on: d) {
+            settling?.switched.insert(d)
             switchWorkspace(on: d, to: workspaces.workspace(of: id, on: d))
             refresh()
         }
@@ -953,7 +978,10 @@ final class TilingManager {
     /// event used to pull the display over to the workspace it was just sent to.)
     private func followFocusToWorkspace(_ focused: WindowID?) {
         if isResting {
-            if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" { return }
+            if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" {
+                lastFocused = nil // so ⌘-Tab back to the window you came from counts as a change
+                return
+            }
             isResting = false
         }
         defer { lastFocused = focused }
@@ -1315,6 +1343,8 @@ final class TilingManager {
         guard let index = ids.firstIndex(of: id), ids.count > 1 else { return }
         let masterCount = max(1, p.masterCount)
         let isMaster = index < masterCount
+        // The tile is taller than the window when a strip of tabs sits on top.
+        let height = f.height + (strips.contains { $0.ids.contains(id) } ? Self.tabHeight : 0)
         var ratio: Double?
 
         switch kind {
@@ -1324,12 +1354,12 @@ final class TilingManager {
             ratio = isMaster ? w : 1 - w
         case .wideMaster:
             guard ids.count > masterCount else { return }
-            let h = f.height / max(1, area.height - gap)
+            let h = height / max(1, area.height - gap)
             ratio = isMaster ? h : 1 - h
         case .dwindle:
             guard index <= 1 else { return }
             let landscape = area.width >= area.height
-            let share = landscape ? f.width / max(1, area.width - gap) : f.height / max(1, area.height - gap)
+            let share = landscape ? f.width / max(1, area.width - gap) : height / max(1, area.height - gap)
             if index == 0 {
                 ratio = share
             } else if ids.count == 2 {
@@ -1381,9 +1411,12 @@ final class TilingManager {
         guard host != id else { return }
         if !stackedOn.values.contains(host) { nested.remove(host) } // a fresh pair starts as tabs
         // Windows stacked on the dragged one follow it to the new host.
+        if from != to {
+            moveGuests(of: id, from: from, to: to)
+            move(id, from: from, to: to)
+        }
         for (w, h) in stackedOn where h == id { stackedOn[w] = host }
         stackedOn[id] = host
-        if from != to { move(id, from: from, to: to) }
         // Sit right after the host, so unstacking puts it next door.
         if var order = orders[to], let at = order.firstIndex(of: host) {
             order.removeAll { $0 == id }
@@ -1406,7 +1439,14 @@ final class TilingManager {
         } else {
             orders[da]?[ia] = b
             orders[db]?[ib] = a
+            moveGuests(of: a, from: da, to: db)
+            moveGuests(of: b, from: db, to: da)
         }
+    }
+
+    /// The windows sharing `host`'s tile go along when it changes display.
+    private func moveGuests(of host: WindowID, from: String, to: String) {
+        for id in orders[from] ?? [] where stackedOn[id] == host { move(id, from: from, to: to) }
     }
 
     private func move(_ id: WindowID, from: String, to: String) {
@@ -1753,7 +1793,7 @@ final class TilingManager {
         get {
             Arrangement(orders: orders, layouts: layouts, parameters: parameters, workspaces: workspaces,
                         workspaceLayouts: workspaceLayouts, stackedOn: stackedOn, nested: nested,
-                        scrollWidths: scrollWidths, scrollOffsets: scrollOffsets)
+                        scrollWidths: scrollWidths, scrollOffsets: scrollOffsets, apps: windows.compactMapValues(\.bundleID))
         }
         set {
             orders = newValue.orders
@@ -1773,8 +1813,11 @@ final class TilingManager {
         let ids = displays.map(\.id)
         let old: Arrangement
         switch back {
-        case .exact(let arrangement):
-            old = arrangement
+        case .exact(let saved):
+            old = saved.handingOver(to: windows.mapValues { $0.bundleID ?? "" })
+            // Remember who took whose place, so two windows of one app don't trade places next time.
+            let key = Self.setup(displays)
+            if pinned[key] == saved { pinned[key] = old }
         case .scene(let scene):
             let open = displays.flatMap { display in
                 (orders[display.id] ?? []).map { SceneWindow(id: $0, bundleID: windows[$0]?.bundleID ?? "", display: display.id) }
@@ -1800,7 +1843,7 @@ final class TilingManager {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.autosaveWork = nil
-            guard !self.isScreenAway, self.displayWork == nil, !self.visible.isEmpty else { return }
+            guard !self.isScreenAway, self.displayWork == nil else { return }
             self.autosave()
         }
         autosaveWork = work
@@ -1812,7 +1855,17 @@ final class TilingManager {
     func flushAutosave() {
         guard let work = autosaveWork, Date() > autosaveBlockedUntil, isEnabled else { return }
         work.cancel()
+        autosaveWork = nil
         autosave()
+    }
+
+    /// Logging out or shutting down: macOS closes the other apps first, one by one. Save now and leave
+    /// it at that, or the view that comes back after a restart is a half-empty screen.
+    func sessionIsEnding() {
+        flushAutosave()
+        autosaveWork?.cancel()
+        autosaveWork = nil
+        autosaveBlockedUntil = Date().addingTimeInterval(300) // in case you change your mind
     }
 
     private func currentScene() -> Scene {
@@ -1821,7 +1874,7 @@ final class TilingManager {
     }
 
     private func autosave() {
-        guard !displays.isEmpty else { return }
+        guard !displays.isEmpty, !visible.isEmpty else { return }
         var store = SceneStore.load(from: Self.scenesURL)
         guard store.autosave(currentScene(), for: displays.map(\.id)) else { return }
         pinned[Self.setup(displays)] = nil // this setup follows along again, so the view saved earlier is history

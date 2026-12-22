@@ -95,26 +95,25 @@ final class HotKeyCenter {
 }
 
 /// Maps key names from the config file to macOS virtual key codes. Letters are wherever the keyboard
-/// in use has them, so ⌃⌥Z is the key marked Z on a German keyboard too. Everything else is a position.
+/// in use has them, so ⌃⌥Z is the key marked Z on a German keyboard too. So is punctuation on a keyboard
+/// that has all of it (Dvorak, Colemak). Everything else is a position.
 enum KeyCodes {
     static func code(for key: String) -> Int? {
-        if isLetter(key), let hit = typed.first(where: { $0.value == key }) { return hit.key }
+        if isLetter(key) || (punctuation.contains(key) && punctuation.isSubset(of: typed.values)),
+           let hit = typed.first(where: { $0.value == key }) { return hit.key }
         return table[key]
     }
 
     /// Reverse lookup for the shortcut recorder. "+" and "enter" are aliases, so skip them.
     /// Nil for a key that has no name here, such as "," on a French keyboard.
     static func name(for code: Int) -> String? {
-        if let letter = typed[code], isLetter(letter) { return letter }
-        guard let name = table.first(where: { $0.value == code && $0.key != "+" && $0.key != "enter" })?.key,
-              self.code(for: name) == code else { return nil }
-        return name
+        table.keys.first { $0 != "+" && $0 != "enter" && self.code(for: $0) == code }
     }
 
     /// What's printed on the key, for showing a shortcut: "/" is the "-" key in Germany.
     static func label(for key: String) -> String {
         guard key.count == 1, key.rangeOfCharacter(from: .alphanumerics) == nil,
-              let code = table[key], let typed = typed[code] else { return key.uppercased() }
+              let code = code(for: key), let typed = typed[code] else { return key.uppercased() }
         return typed.uppercased().count == typed.count ? typed.uppercased() : typed
     }
 
@@ -135,6 +134,8 @@ enum KeyCodes {
         defer { typed = now }
         return now != typed
     }
+
+    private static let punctuation: Set<String> = ["-", "=", "[", "]", ";", "'", ",", ".", "/", "\\", "`"]
 
     private static func isLetter(_ key: String) -> Bool { key.count == 1 && ("a"..."z").contains(key) }
 

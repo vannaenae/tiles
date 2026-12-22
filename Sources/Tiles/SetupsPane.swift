@@ -23,11 +23,11 @@ struct SetupsPane: View {
                 .accessibilityHidden(true)
                 Toggle("Bring my windows back when I plug in or unplug", isOn: $model.config.autoRestoreScenes)
             } footer: {
-                Text("Tiles remembers your windows separately for each set of screens. Unplug and your laptop view comes back. Plug in again and your desk view does.")
+                Footnote("Tiles remembers your windows separately for each set of screens. Unplug and your laptop view comes back. Plug in again and your desk view does.")
             }
             Section {
                 if let now {
-                    SetupCard(model: model, saved: now)
+                    SetupCard(model: model, saved: now).id(now.id) // other screens, other card
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(model.currentTitle).font(.headline)
@@ -41,7 +41,7 @@ struct SetupsPane: View {
             } header: {
                 Text("Your screens right now")
             } footer: {
-                Text("Save This View keeps your windows exactly as they are now, even if you move things around later. Tiles stores which apps go where, never what's in them.")
+                Footnote("Save This View keeps your windows exactly as they are now, even if you move things around later. Tiles stores which apps go where, never what's in them.")
             }
             if !others.isEmpty {
                 Section {
@@ -79,13 +79,18 @@ private struct SetupCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                TextField("Name", text: $draft, prompt: Text(saved.scene.title))
+                TextField("Name", text: $draft, prompt: Text(editing ? saved.scene.title : " "))
                     .labelsHidden()
                     .textFieldStyle(.plain)
                     .font(.headline)
                     .focused($editing)
-                    .onSubmit(rename)
-                    .onChange(of: editing) { if !$0 { rename() } }
+                    .onSubmit { editing = false }
+                    // Saved as you type, so nothing is lost if you quit or unplug halfway.
+                    .onChange(of: draft) { if editing, $0 != (saved.scene.name ?? "") { model.renameScene(saved.id, to: $0) } }
+                    // The automatic name is its name too, so not in grey as if something were missing.
+                    .overlay(alignment: .leading) {
+                        if draft.isEmpty, !editing { Text(saved.scene.title).font(.headline).allowsHitTesting(false) }
+                    }
                     .help("Click to rename")
                 if !editing {
                     Button { editing = true } label: { Image(systemName: "pencil") }
@@ -149,11 +154,6 @@ private struct SetupCard: View {
         parameters.masterCount = screen.masterCount
         return LayoutPreview(kind: screen.layout, area: area, count: count, parameters: parameters, accent: model.accent)
             .frame(height: 84)
-    }
-
-    private func rename() {
-        guard draft != (saved.scene.name ?? "") else { return }
-        model.renameScene(saved.id, to: draft)
     }
 }
 

@@ -628,6 +628,13 @@ tiles("restore-scene")
 settle()
 check(same(kept, frames()), "restore-scene puts every window back as it was saved")
 
+// An empty desktop, and back to where you were by switching to the app.
+tiles("workspace-5")
+check(!same(kept, frames()), "desktop 5 is empty")
+_ = shell("open -a TextEdit")
+settle()
+check(same(kept, frames()), "switching to an app from an empty desktop shows its desktop again")
+
 // 19. Docking, with a pretend monitor. Unplug: the laptop view is back. Plug in: the desk view is.
 func plugIn() -> Bool {
     let p = Process(), pipe = Pipe()
@@ -648,10 +655,33 @@ func displayCount() -> Int {
     let json = (try? JSONSerialization.jsonObject(with: Data(contentsOf: statusFile))) as? [String: Any]
     return (json?["displays"] as? [Any])?.count ?? 0
 }
+/// Closes rule-test.txt and opens it again, as when an app restarts: the same document in a new window.
+func reopenDocument() -> (old: Int, new: Int)? {
+    let before = Set(frames().keys)
+    guard let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.TextEdit" }) else { return nil }
+    var list: CFTypeRef?, button: CFTypeRef?
+    AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute as CFString, &list)
+    guard let window = (list as? [AXUIElement])?.first(where: { w in
+        var title: CFTypeRef?
+        AXUIElementCopyAttributeValue(w, kAXTitleAttribute as CFString, &title)
+        return (title as? String)?.hasPrefix("rule-test") == true
+    }) else { return nil }
+    AXUIElementCopyAttributeValue(window, kAXCloseButtonAttribute as CFString, &button)
+    guard let button else { return nil }
+    AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString)
+    settle(2)
+    let closed = before.subtracting(frames().keys)
+    _ = shell("open -a TextEdit '\(doc.path)'")
+    settle(3)
+    let opened = Set(frames().keys).subtracting(before)
+    guard closed.count == 1, opened.count == 1 else { return nil }
+    return (closed.first!, opened.first!)
+}
 let laptop = frames()
 if plugIn(), displayCount() == 2 {
     snapshot("plugged-in")
-    tiles("focus-right")
+    _ = shell("open -a TextEdit '\(doc.path)'") // this one goes to the monitor
+    settle()
     tiles("move-to-next-display")
     tiles("focus-left")
     tiles("move-to-next-display")
@@ -667,6 +697,17 @@ if plugIn(), displayCount() == 2 {
     snapshot("plugged-in-again")
     unplug()
     check(same(laptop, frames()), "and the laptop view again after that")
+    if let (old, new) = reopenDocument() {
+        func renumbered(_ frames: [Int: CGRect]) -> [Int: CGRect] {
+            Dictionary(uniqueKeysWithValues: frames.map { ($0.key == old ? new : $0.key, $0.value) })
+        }
+        check(plugIn() && same(renumbered(desk), frames()), "a window closed and opened again on the go returns to its place at the desk")
+        snapshot("reopened-at-desk")
+        unplug()
+        check(same(renumbered(laptop), frames()), "and to its place in the view saved for the laptop")
+    } else {
+        check(false, "rule-test.txt can be closed and opened again")
+    }
 } else {
     print("INFO docking not tested: this Mac won't make a pretend monitor (\(displayCount()) display)")
     if monitor != nil { unplug() }
@@ -679,10 +720,14 @@ func find(_ text: String, in element: AXUIElement, depth: Int = 0) -> AXUIElemen
         AXUIElementCopyAttributeValue(element, name as CFString, &v)
         return v
     }
-    if value(kAXValueAttribute) as? String == text || value(kAXTitleAttribute) as? String == text { return element }
-    guard depth < 14 else { return nil }
+    if [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].contains(where: { value($0) as? String == text }) { return element }
+    guard depth < 40 else { return nil }
     return (value(kAXChildrenAttribute) as? [AXUIElement] ?? []).lazy.compactMap { find(text, in: $0, depth: depth + 1) }.first
 }
+func footprint() -> String { // what Activity Monitor calls Memory
+    shell("footprint $(pgrep -x Tiles) | grep -o 'Footprint: [0-9.]* [KMG]B' | head -1").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+print("INFO memory before Settings opens: \(footprint())")
 _ = shell("open /Applications/Tiles.app")
 settle(2)
 if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "io.github.vannaenae.tiles" }) {
@@ -696,7 +741,7 @@ if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIden
         settle(1.5)
     }
     snapshot("setups-page")
-    check(find("Your screens right now", in: root) != nil, "Settings has a Setups page showing this set of screens")
+    check(find("Save This View", in: root) != nil, "Settings has a Setups page showing this set of screens")
     press(13, .maskCommand) // ⌘W
 }
 
@@ -709,8 +754,8 @@ settle(5)
 let cpuBefore = cpuSeconds()
 settle(20)
 let idle = (cpuSeconds() - cpuBefore) / 20 * 100
-let memory = (Double(shell("ps -o rss= -p $(pgrep -x Tiles)").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0) / 1024
-check(idle < 1, String(format: "Tiles rests when nothing happens (%.2f%% CPU, %.0f MB of memory)", idle, memory))
+print("INFO memory after closing Settings: \(footprint())")
+check(idle < 1, String(format: "Tiles rests when nothing happens (%.2f%% CPU)", idle))
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 finish(failures == 0 ? 0 : 1)

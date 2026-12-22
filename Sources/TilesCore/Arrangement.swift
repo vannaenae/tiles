@@ -3,7 +3,8 @@
 ///
 /// Tiles keeps one of these in memory for every set of displays it has seen since it started.
 /// Unplug the monitor and the desk arrangement is put aside whole; plug it back in and
-/// every window goes back to its own place, even two windows of the same app. The copy on disk
+/// every window goes back to its own place, even two windows of the same app. If an app was
+/// reopened meanwhile, its new window takes the old one's place. The copy on disk
 /// (`Scene`) only knows apps, and is used when Tiles wasn't running last time.
 public struct Arrangement: Equatable {
     public var orders: [String: [UInt32]]
@@ -18,11 +19,14 @@ public struct Arrangement: Equatable {
     public var nested: Set<UInt32>
     public var scrollWidths: [UInt32: Double]
     public var scrollOffsets: [String: Double]
+    /// Window → its app, to recognise an app that was closed and opened again.
+    public var apps: [UInt32: String]
 
     public init(orders: [String: [UInt32]] = [:], layouts: [String: LayoutKind] = [:],
                 parameters: [String: LayoutParameters] = [:], workspaces: Workspaces = Workspaces(),
                 workspaceLayouts: [String: LayoutKind] = [:], stackedOn: [UInt32: UInt32] = [:],
-                nested: Set<UInt32> = [], scrollWidths: [UInt32: Double] = [:], scrollOffsets: [String: Double] = [:]) {
+                nested: Set<UInt32> = [], scrollWidths: [UInt32: Double] = [:], scrollOffsets: [String: Double] = [:],
+                apps: [UInt32: String] = [:]) {
         self.orders = orders
         self.layouts = layouts
         self.parameters = parameters
@@ -32,6 +36,7 @@ public struct Arrangement: Equatable {
         self.nested = nested
         self.scrollWidths = scrollWidths
         self.scrollOffsets = scrollOffsets
+        self.apps = apps
     }
 
     /// `new` takes over everything about `old`: its tile, desktop, tabs and width.
@@ -55,6 +60,23 @@ public struct Arrangement: Equatable {
         for (id, host) in stackedOn where host == old { stackedOn[id] = id == new ? nil : new }
         if nested.remove(old) != nil { nested.insert(new) }
         if let width = scrollWidths.removeValue(forKey: old) { scrollWidths[new] = width }
+        if let app = apps.removeValue(forKey: old) { apps[new] = app }
+    }
+
+    /// Apps quit and open again (an update, a crash), and then their windows have new numbers.
+    /// Each window that closed since hands its place to one of the same app that opened since.
+    /// `open` is every window there is now, with its app.
+    public func handingOver(to open: [UInt32: String]) -> Arrangement {
+        var result = self
+        let mine = Set(orders.values.joined())
+        var newcomers = open.keys.filter { !mine.contains($0) }.sorted()
+        for d in orders.keys.sorted() {
+            for closed in orders[d] ?? [] where open[closed] == nil {
+                guard let app = apps[closed], let i = newcomers.firstIndex(where: { open[$0] == app }) else { continue }
+                result.replace(closed, with: newcomers.remove(at: i))
+            }
+        }
+        return result
     }
 
     /// Windows that took another's place: one went out of sight and one of the same app appeared

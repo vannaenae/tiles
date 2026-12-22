@@ -38,7 +38,8 @@ final class SettingsModel: ObservableObject {
     @Published var currentTitle = ""
     @Published var trusted = AccessibilityPermission.isTrusted
     @Published var live: [TilingManager.DisplayStatus] = []
-    @Published var lastSaved: Date?
+    /// How the last save went. Nil until something changes.
+    @Published var saved: Bool?
     @Published var profiles: [String] = []
 
     let updater: Updater
@@ -174,7 +175,7 @@ final class SettingsModel: ObservableObject {
             guard let self, self.config != self.store.config else { return }
             let config = self.config
             self.store.update { $0 = config }
-            self.lastSaved = Date()
+            self.saved = self.store.lastError == nil
         }
         saveWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
@@ -318,7 +319,7 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .navigationTitle((model.section ?? .general).title)
-            .navigationSubtitle(model.lastSaved == nil ? "" : "All changes saved")
+            .navigationSubtitle(model.saved == nil ? "" : model.saved == true ? "All changes saved" : "Couldn't save your changes")
         }
         .frame(minWidth: 820, minHeight: 580)
         .tint(model.accent)
@@ -350,7 +351,7 @@ private struct GeneralPane: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text(LocalizedStringKey(model.config.mode == .snap
+                Footnote(LocalizedStringKey(model.config.mode == .snap
                      ? "Windows stay where you put them. Drag one to a screen edge or corner to snap it to half, a quarter or the whole screen, or use ⌃⌥ + arrows."
                      : "Every window is fitted into the layout as it opens, and the rest make room."))
             }
@@ -380,7 +381,7 @@ private struct GeneralPane: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text("You can also open Tiles any time from Spotlight or Finder.")
+                Footnote("You can also open Tiles any time from Spotlight or Finder.")
             }
             Section("Windows") {
                 Picker("New windows open", selection: $model.config.newWindowPlacement) {
@@ -418,7 +419,7 @@ private struct GeneralPane: View {
                 Button("Show the Welcome Tour") { model.perform(.showTour) }
                 Button("Restore All Defaults…", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Your settings save automatically the moment you change them.")
+                Footnote("Your settings save automatically the moment you change them.")
             }
         }
         .confirmationDialog("Restore all settings to their defaults?", isPresented: $confirmReset) {
@@ -441,14 +442,14 @@ private struct LayoutsPane: View {
             } header: {
                 Text("Default layout")
             } footer: {
-                Text(LocalizedStringKey(model.config.defaultLayout.summary))
+                Footnote(LocalizedStringKey(model.config.defaultLayout.summary))
             }
             Section {
                 Picker("Ultrawide layout", selection: $model.config.ultrawideLayout) {
                     ForEach(LayoutKind.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
             } footer: {
-                Text("Used automatically on displays at least \(String(format: "%.1f", model.config.layout.ultrawideAspectRatio))× wider than tall.")
+                Footnote("Used automatically on displays at least \(String(format: "%.1f", model.config.layout.ultrawideAspectRatio))× wider than tall.")
             }
             Section {
                 ForEach(1...5, id: \.self) { n in
@@ -474,7 +475,7 @@ private struct LayoutsPane: View {
             } header: {
                 Text("Desktops")
             } footer: {
-                Text("Give a desktop a name and its own layout, like \"Music\" in Columns. ⌃⌥ + its number takes you there. Each desktop also remembers the layout you last used on it.")
+                Footnote("Give a desktop a name and its own layout, like \"Music\" in Columns. ⌃⌥ + its number takes you there. Each desktop also remembers the layout you last used on it.")
             }
             Section("Connected displays") {
                 ForEach(Display.current(), id: \.id) { display in
@@ -521,7 +522,7 @@ private struct SpacingPane: View {
             } header: {
                 Text("Big and small screens")
             } footer: {
-                Text("When a display is full, new windows share the last tile. \(model.config.label(for: .focusNextWindow)) flips through them.")
+                Footnote("When a display is full, new windows share the last tile. \(model.config.label(for: .focusNextWindow)) flips through them.")
             }
         }
     }
@@ -569,7 +570,7 @@ private struct AppearancePane: View {
                     ColorPicker("Outline colour", selection: outlineColor, supportsOpacity: false)
                 }
             } footer: {
-                Text("A border around the focused tiled window, so you always know where your keystrokes go. It follows the theme unless you pick a colour.")
+                Footnote("A border around the focused tiled window, so you always know where your keystrokes go. It follows the theme unless you pick a colour.")
             }
             Section { PreviewPanel(model: model) }
         }
@@ -616,7 +617,7 @@ private struct MousePane: View {
                 Toggle("Resizing a window moves the split", isOn: $model.config.resizeToAdjustRatio)
                 Toggle("Animate windows into place", isOn: $model.config.animateWindows)
             } footer: {
-                Text("Drag a window to another display to move it there. Hold ⌥ (Option) while dropping to stack it with the window underneath; drag it out again to unstack. Other resizes snap back to the grid.")
+                Footnote("Drag a window to another display to move it there. Hold ⌥ (Option) while dropping to stack it with the window underneath; drag it out again to unstack. Other resizes snap back to the grid.")
             }
             Section {
                 Text("Hold ⌃⌥ and scroll, or swipe sideways on the trackpad, to slide the strip.")
@@ -625,6 +626,16 @@ private struct MousePane: View {
                 Text("Scrolling layout")
             }
         }
+    }
+}
+
+/// The explanation under a group. It starts where the group does; macOS puts these at the right edge.
+struct Footnote: View {
+    private let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -654,7 +665,7 @@ private struct ShortcutsPane: View {
             Section {
                 Button("Reset All Shortcuts") { model.config.hotkeys = [:] }
             } footer: {
-                Text("Click a shortcut, then press the new keys. Esc cancels. Every command also works as a tiles:// link.")
+                Footnote("Click a shortcut, then press the new keys. Esc cancels. Every command also works as a tiles:// link.")
             }
         }
         // Clicking away stops listening: Tiles' own shortcuts are off while it does.
@@ -664,6 +675,9 @@ private struct ShortcutsPane: View {
 
 private struct RulesPane: View {
     @ObservedObject var model: SettingsModel
+    /// The rule whose app is being typed. It stays a text field until you're done: "com.apple.Safari"
+    /// may be the start of something longer.
+    @FocusState private var typing: Int?
 
     var body: some View {
         Form {
@@ -674,12 +688,12 @@ private struct RulesPane: View {
                 ForEach(Array(model.config.rules.enumerated()), id: \.offset) { index, rule in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            if let app = AppInfo.find(rule.app) {
+                            if typing != index, let app = AppInfo.find(rule.app) {
                                 Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
                                 Text(app.name).fontWeight(.medium).help(rule.app ?? "")
                                 Spacer()
                             } else {
-                                TextField("App or bundle ID", text: text(index, \.app))
+                                TextField("App or bundle ID", text: text(index, \.app)).focused($typing, equals: index)
                             }
                             TextField("Title contains (optional)", text: text(index, \.titleContains))
                             Button(role: .destructive) {
@@ -716,7 +730,7 @@ private struct RulesPane: View {
             } header: {
                 Text("App rules")
             } footer: {
-                Text("Float keeps an app's windows out of the tiles. Otherwise, new windows of that app open on the display you pick, optionally in the main tile. The last matching rule wins.")
+                Footnote("Float keeps an app's windows out of the tiles. Otherwise, new windows of that app open on the display you pick, optionally in the main tile. The last matching rule wins.")
             }
             Section {
                 HStack {
@@ -1011,7 +1025,7 @@ private struct ProfilesPane: View {
             } header: {
                 Text("Save your settings")
             } footer: {
-                Text("A profile is a snapshot of every setting: layouts, gaps, colours, shortcuts and rules. Your current settings already save automatically.")
+                Footnote("A profile is a snapshot of every setting: layouts, gaps, colours, shortcuts and rules. Your current settings already save automatically.")
             }
             Section {
                 if model.profiles.isEmpty {
@@ -1031,7 +1045,7 @@ private struct ProfilesPane: View {
             } header: {
                 Text("Saved profiles")
             } footer: {
-                Text("Applying a profile or importing settings first saves what you have now as “Before last change”.")
+                Footnote("Applying a profile or importing settings first saves what you have now as “Before last change”.")
             }
             Section("Move settings between Macs") {
                 HStack {

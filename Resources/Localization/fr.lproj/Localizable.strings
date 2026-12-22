@@ -236,6 +236,11 @@
 "%@ is running too" = "%@ est aussi ouvert";
 "Two apps arranging your windows get in each other's way. Quit one of them." = "Deux apps qui rangent vos fenêtres se gênent. Quittez-en une.";
 "⚠︎ Your config file has a mistake: %@" = "⚠︎ Votre fichier de configuration contient une erreur : %@";
+"⚠︎ Couldn't save your settings: %@" = "⚠︎ Impossible d'enregistrer vos réglages : %@";
+"Couldn't save your changes" = "Impossible d'enregistrer vos modifications";
+"Your settings file had a mistake in it" = "Votre fichier de réglages contenait une erreur";
+"Tiles started a new one and kept yours next to it, as %@." = "Tiles en a créé un nouveau et a gardé le vôtre à côté, sous le nom %@.";
+"Tiles couldn't update" = "Tiles n'a pas pu se mettre à jour";
 "%@ is already taken" = "%@ est déjà pris";
 "%@ is used by macOS. Pick another one in Tiles → Shortcuts." = "macOS utilise %@. Choisissez-en un autre dans Tiles → Raccourcis.";
 "macOS is holding this back until you allow Tiles in Login Items." = "macOS attend que vous autorisiez Tiles dans les ouvertures automatiques.";

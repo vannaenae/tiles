@@ -50,6 +50,29 @@ final class ArrangementTests: XCTestCase {
         }
     }
 
+    func testReopenedAppsTakeTheirOldPlace() {
+        var desk = deskArrangement()
+        desk.apps = [11: "Safari", 12: "Safari", 13: "Notes", 14: "Mail", 15: "Music"]
+        // On the go: Safari 1 and Music quit and came back, and Slack opened for the first time.
+        let open: [UInt32: String] = [12: "Safari", 13: "Notes", 14: "Mail", 21: "Safari", 22: "Music", 23: "Slack"]
+        var away = Arrangement(orders: ["laptop": [14, 12, 13, 23, 22, 21]], apps: open)
+        for id in open.keys { away.workspaces.adopt(id, on: "laptop") }
+
+        let back = desk.handingOver(to: open).restored(over: away, displays: self.desk)
+        XCTAssertEqual(back.orders, ["LG": [21, 12, 13, 22], "laptop": [14, 23]])
+        XCTAssertEqual(back.stackedOn, [13: 21], "Notes is a tab of the new Safari window")
+        XCTAssertEqual(back.workspaces.workspace(of: 22, on: "LG"), 2, "Music is on desktop 2 again")
+        XCTAssertEqual(back.scrollWidths[12], 0.66)
+    }
+
+    func testOnlyClosedWindowsHandOverTheirPlace() {
+        var desk = deskArrangement()
+        desk.apps = [11: "Safari", 12: "Safari", 13: "Notes", 14: "Mail", 15: "Music"]
+        // A third Safari window is just a new window; and nobody inherits from an app that's gone for good.
+        let open: [UInt32: String] = [11: "Safari", 12: "Safari", 13: "Notes", 14: "Mail", 30: "Safari"]
+        XCTAssertEqual(desk.handingOver(to: open), desk)
+    }
+
     func testGapsStayAsSettingsHasThemNow() {
         let old = Arrangement(orders: ["A": [1]], parameters: ["A": LayoutParameters(innerGap: 8, masterRatio: 0.7)])
         let now = Arrangement(orders: ["A": [1]], parameters: ["A": LayoutParameters(innerGap: 24, masterRatio: 0.5)])

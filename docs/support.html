@@ -99,7 +99,7 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <li>Press <strong>⌃⌥Z</strong> to undo, any time in the next two minutes.</li>
 <li>Arrange them how you want, then press <strong>⌃⌥S</strong>. That view is now kept for these screens and always comes back exactly like that.</li>
 <li>To go back to "however I last left it", change <strong>Comes back</strong> in <strong>Settings → Setups</strong>, or use the trash button there to start over.</li>
-<li>Apps that were closed when you unplugged can't be put back until you open them.</li>
+<li>An app that's closed can't be put back. When you open it again, its window goes to its old place the next time this view comes back.</li>
 </ul>
 <h3 id="the-menu-bar-says-config-error">The menu bar says "Config error"</h3>
 <p>Your config file has a mistake in it, often a missing comma or quote.</p>
@@ -108,6 +108,7 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <li>Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.</li>
 <li>To start over, use <strong>Settings → General → Restore All Defaults…</strong>.</li>
 </ol>
+<p>If you change a setting in the app while the file still has the mistake, Tiles writes a working file and keeps yours beside it, as <code>config.broken-….json</code> in <code>~/.config/tiles</code>.</p>
 <h3 id="a-shortcut-doesnt-work">A shortcut doesn't work</h3>
 <p>If another app already uses a shortcut, the Tiles menu shows a line such as <strong>⚠︎ ⌃⌥X is taken by another app</strong>.</p>
 <ul>

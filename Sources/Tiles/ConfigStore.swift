@@ -16,9 +16,12 @@ final class ConfigStore {
     var onChange: ((Config) -> Void)?
 
     /// The file on disk has a mistake in it, so `config` is the last good version.
-    private var isBroken = false
+    private(set) var isBroken = false
+    /// A file with a mistake in it was replaced; the copy that was kept has this name.
+    var onSetAside: ((String) -> Void)?
     private var lastModified: Date?
     private var stream: FSEventStreamRef?
+    private var watched = Set<String>()
 
     init() {
         ensureFileExists()
@@ -26,11 +29,14 @@ final class ConfigStore {
         watch()
     }
 
-    deinit {
+    deinit { stopWatching() }
+
+    private func stopWatching() {
         guard let stream else { return }
         FSEventStreamStop(stream)
         FSEventStreamInvalidate(stream)
         FSEventStreamRelease(stream)
+        self.stream = nil
     }
 
     func ensureFileExists() {
@@ -85,7 +91,9 @@ final class ConfigStore {
     private func setAside() throws {
         guard FileManager.default.fileExists(atPath: Self.file.path) else { return }
         let stamp = Int(Date().timeIntervalSince1970)
-        try FileManager.default.copyItem(at: Self.file, to: Self.directory.appendingPathComponent("config.broken-\(stamp).json"))
+        let copy = "config.broken-\(stamp).json"
+        try FileManager.default.copyItem(at: Self.file, to: Self.directory.appendingPathComponent(copy))
+        onSetAside?(copy)
     }
 
     private func write(_ config: Config) throws {
@@ -102,6 +110,9 @@ final class ConfigStore {
     /// that replace the file, editors that write into it, and a file that's really somewhere else.
     private func watch() {
         let folders = Set([Self.directory.resolvingSymlinksInPath(), Self.file.deletingLastPathComponent()].map(\.path))
+        guard folders != watched else { return }
+        stopWatching()
+        watched = folders
         var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
                                            retain: nil, release: nil, copyDescription: nil)
         let changed: FSEventStreamCallback = { _, info, _, _, _, _ in
@@ -117,6 +128,8 @@ final class ConfigStore {
     }
 
     private func reloadIfChanged() {
+        // config.json may have just become a link to somewhere else. Not from inside the watcher's own call.
+        DispatchQueue.main.async { [weak self] in self?.watch() }
         guard modificationDate() != lastModified else { return }
         load()
         onChange?(config)

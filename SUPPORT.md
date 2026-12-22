@@ -79,7 +79,7 @@ They are probably on another desktop. Press **⌃⌥1** to go back to desktop 1.
 - Press **⌃⌥Z** to undo, any time in the next two minutes.
 - Arrange them how you want, then press **⌃⌥S**. That view is now kept for these screens and always comes back exactly like that.
 - To go back to "however I last left it", change **Comes back** in **Settings → Setups**, or use the trash button there to start over.
-- Apps that were closed when you unplugged can't be put back until you open them.
+- An app that's closed can't be put back. When you open it again, its window goes to its old place the next time this view comes back.
 
 ### The menu bar says "Config error"
 
@@ -88,6 +88,8 @@ Your config file has a mistake in it, often a missing comma or quote.
 1. Open the Tiles menu. The ⚠︎ line shows what went wrong.
 2. Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.
 3. To start over, use **Settings → General → Restore All Defaults…**.
+
+If you change a setting in the app while the file still has the mistake, Tiles writes a working file and keeps yours beside it, as `config.broken-….json` in `~/.config/tiles`.
 
 ### A shortcut doesn't work
 
