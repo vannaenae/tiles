@@ -1,0 +1,24 @@
+{
+  "displays" : [
+    {
+      "layout" : "dwindle",
+      "name" : "Apple Virtual",
+      "windows" : 4,
+      "workspace" : 1,
+      "workspaces" : [
+        1
+      ]
+    }
+  ],
+  "mode" : "automatic",
+  "phase" : "running",
+  "pid" : 5058,
+  "pinch" : "gesture events 0, pinches 0 (0 via monitor), with ⌥ held 0, zooms 0",
+  "tilingEnabled" : true,
+  "update" : {
+    "available" : {
+      "version" : "0.11.0"
+    }
+  },
+  "version" : "0.1.0"
+}
