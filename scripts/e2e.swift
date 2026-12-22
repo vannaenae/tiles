@@ -22,6 +22,12 @@ func windows() -> [Win] {
 
 func frames() -> [Int: CGRect] { Dictionary(uniqueKeysWithValues: windows().map { ($0.id, $0.frame) }) }
 func settle(_ seconds: Double = 1.5) { Thread.sleep(forTimeInterval: seconds) }
+/// The same windows in the same places, give or take a pixel or two.
+func same(_ a: [Int: CGRect], _ b: [Int: CGRect]) -> Bool {
+    a.count == b.count && a.allSatisfy { id, f in
+        b[id].map { abs($0.minX - f.minX) <= 4 && abs($0.minY - f.minY) <= 4 && abs($0.width - f.width) <= 4 } ?? false
+    }
+}
 
 func press(_ key: CGKeyCode, _ flags: CGEventFlags = [.maskControl, .maskAlternate]) {
     for down in [true, false] {
@@ -560,6 +566,7 @@ check(deskOne.allSatisfy { id, f in backOnOne[id].map { abs($0.minX - f.minX) <=
       "desktop 1 keeps Columns after desktop 2 switches to Grid")
 
 // 14. Snap mode: nothing tiles by itself; dragging a window to the left edge snaps it to the left half.
+let beforeSnap = frames()
 editConfig { $0["mode"] = "snap" }
 if let mover = windows().filter({ $0.owner == "TextEdit" }).max(by: { $0.frame.minX < $1.frame.minX }) {
     dragWindow(mover, to: CGPoint(x: screen.minX + 2, y: screen.midY)) { snapshot("snap-preview") }
@@ -576,7 +583,7 @@ if let mover = windows().filter({ $0.owner == "TextEdit" }).max(by: { $0.frame.m
     check(abs(g.minX - screen.midX) < 14 && g.maxX > screen.maxX - 24, "Snap mode: ⌃⌥→ moves it to the right half")
 }
 editConfig { $0["mode"] = "automatic" }
-check(Set(frames().values.map { "\($0)" }).count == frames().count, "back in Automatic, every window gets its own tile again")
+check(same(beforeSnap, frames()), "back in Automatic, every window returns to its tile")
 
 // 15. Window finder: ⌃⌥G, type a few letters, Return, and that app's window is in front.
 NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" }?.activate()
@@ -609,11 +616,6 @@ snapshot("cheat-sheet")
 tiles("show-shortcuts")
 
 // 18. A view you save is the one that comes back.
-func same(_ a: [Int: CGRect], _ b: [Int: CGRect]) -> Bool {
-    a.count == b.count && a.allSatisfy { id, f in
-        b[id].map { abs($0.minX - f.minX) <= 4 && abs($0.minY - f.minY) <= 4 && abs($0.width - f.width) <= 4 } ?? false
-    }
-}
 tiles("layout-columns")
 let kept = frames()
 tiles("save-scene")
@@ -667,6 +669,34 @@ if plugIn(), displayCount() == 2 {
 } else {
     print("INFO docking not tested: this Mac won't make a pretend monitor (\(displayCount()) display)")
     if monitor != nil { unplug() }
+}
+
+// 20. The Setups page: open the dashboard, click "Setups" in the sidebar, take its picture.
+func find(_ text: String, in element: AXUIElement, depth: Int = 0) -> AXUIElement? {
+    func value(_ name: String) -> CFTypeRef? {
+        var v: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, name as CFString, &v)
+        return v
+    }
+    if value(kAXValueAttribute) as? String == text || value(kAXTitleAttribute) as? String == text { return element }
+    guard depth < 14 else { return nil }
+    return (value(kAXChildrenAttribute) as? [AXUIElement] ?? []).lazy.compactMap { find(text, in: $0, depth: depth + 1) }.first
+}
+_ = shell("open /Applications/Tiles.app")
+settle(2)
+if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "io.github.vannaenae.tiles" }) {
+    let root = AXUIElementCreateApplication(app.processIdentifier)
+    if let row = find("Setups", in: root) {
+        var position: CFTypeRef?
+        AXUIElementCopyAttributeValue(row, kAXPositionAttribute as CFString, &position)
+        var p = CGPoint.zero
+        if let position { AXValueGetValue(position as! AXValue, .cgPoint, &p) }
+        click(CGPoint(x: p.x + 12, y: p.y + 8))
+        settle(1.5)
+    }
+    snapshot("setups-page")
+    check(find("Your screens right now", in: root) != nil, "Settings has a Setups page showing this set of screens")
+    press(13, .maskCommand) // ⌘W
 }
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")

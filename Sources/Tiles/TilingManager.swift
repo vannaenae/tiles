@@ -1250,7 +1250,7 @@ final class TilingManager {
 
     private func trackMouse(for id: WindowID) {
         trackedWindow = id
-        dragStart = lastFrames[id]
+        dragStart = windows[id]?.frame?.tilesRect
         mouseTimer?.invalidate()
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] timer in
             guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
@@ -1264,13 +1264,13 @@ final class TilingManager {
         guard let id = trackedWindow else { return }
         trackedWindow = nil
         defer { refresh() }
-        attempts[id] = nil
+        let fits = attempts.removeValue(forKey: id) == nil
         guard let window = windows[id], let frame = window.frame?.tilesRect,
               let target = targetFrames[id], let from = displayID(of: id) else { return }
 
-        // Compared with the size it had when the drag began: a window that can't shrink to its
-        // tile is always a different size from it, and dragging one used to count as resizing.
-        let start = dragStart ?? target
+        // A window that can't shrink to its tile is always a different size from it, and dragging
+        // one used to count as resizing: compare that with the size it had when the drag began.
+        let start = fits ? target : dragStart ?? target
         let resized = abs(frame.width - start.width) > 2 || abs(frame.height - start.height) > 2
         if resized {
             if config.resizeToAdjustRatio { adjustRatio(for: id, newFrame: frame, displayID: from) }
