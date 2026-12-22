@@ -58,7 +58,7 @@ final class ArrangementTests: XCTestCase {
         var away = Arrangement(orders: ["laptop": [14, 12, 13, 23, 22, 21]], apps: open)
         for id in open.keys { away.workspaces.adopt(id, on: "laptop") }
 
-        let back = desk.handingOver(to: open).restored(over: away, displays: self.desk)
+        let back = desk.handingOver(to: away, open: Set(open.keys), visible: Set(open.keys)).restored(over: away, displays: self.desk)
         XCTAssertEqual(back.orders, ["LG": [21, 12, 13, 22], "laptop": [14, 23]])
         XCTAssertEqual(back.stackedOn, [13: 21], "Notes is a tab of the new Safari window")
         XCTAssertEqual(back.workspaces.workspace(of: 22, on: "LG"), 2, "Music is on desktop 2 again")
@@ -70,7 +70,31 @@ final class ArrangementTests: XCTestCase {
         desk.apps = [11: "Safari", 12: "Safari", 13: "Notes", 14: "Mail", 15: "Music"]
         // A third Safari window is just a new window; and nobody inherits from an app that's gone for good.
         let open: [UInt32: String] = [11: "Safari", 12: "Safari", 13: "Notes", 14: "Mail", 30: "Safari"]
-        XCTAssertEqual(desk.handingOver(to: open), desk)
+        let now = Arrangement(orders: ["laptop": [11, 12, 13, 14, 30]], apps: open)
+        XCTAssertEqual(desk.handingOver(to: now, open: Set(open.keys), visible: Set(open.keys)), desk)
+    }
+
+    func testAFloatingWindowKeepsItsClaimAndMinimisedOnesWait() {
+        let saved = Arrangement(orders: ["A": [1, 2]], apps: [1: "Safari", 2: "Mail"])
+        // Safari 1 floats, so it has no tile, but it isn't gone. Mail 2 is; Mail 3 is minimised, Mail 4 in view.
+        let now = Arrangement(orders: ["A": [3, 4, 5]], apps: [3: "Mail", 4: "Mail", 5: "Safari"])
+        let after = saved.handingOver(to: now, open: [1, 3, 4, 5], visible: [4, 5])
+        XCTAssertEqual(after.orders, ["A": [1, 4]])
+    }
+
+    func testAnArrivalStaysOnTheDesktopYouSwitchedTo() {
+        var saved = Arrangement(orders: ["A": [1]])
+        saved.workspaces.adopt(1, on: "A")
+        var now = saved
+        now.workspaces.show(2, on: "A")
+        now.orders = ["A": [1, 9]]
+        now.workspaces.adopt(9, on: "A")
+        // What Tiles does for a display where you changed desktop since: the saved view shows that one.
+        saved.workspaces.show(2, on: "A")
+        let back = saved.restored(over: now, displays: ["A"])
+        XCTAssertEqual(back.workspaces.workspace(of: 9, on: "A"), 2)
+        XCTAssertTrue(back.workspaces.isShown(9, on: "A"))
+        XCTAssertEqual(back.workspaces.workspace(of: 1, on: "A"), 1)
     }
 
     func testGapsStayAsSettingsHasThemNow() {

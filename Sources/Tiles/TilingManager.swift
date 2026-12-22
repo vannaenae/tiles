@@ -124,6 +124,8 @@ final class TilingManager {
     private var lastWorkspaceSwitch = Date.distantPast
     /// Focused window at the last focus event: only a newly focused hidden window switches workspace.
     private var lastFocused: WindowID?
+    /// When a window last opened. The focus it takes then isn't you switching to it.
+    private var lastArrival = Date.distantPast
     /// Option-drag: window → the window whose tile it shares.
     private var stackedOn: [WindowID: WindowID] = [:]
     /// Displays being panned with ⌃⌥ + scroll, so the strip doesn't snap back to the focused window.
@@ -414,18 +416,23 @@ final class TilingManager {
         /// Not minimised, not hidden, yet not on screen: on another Space, or behind a native tab.
         var unexplained = Set<WindowID>()
 
+        /// No answer about this window: it stays as it is until the next look.
+        func keep(_ id: WindowID) {
+            if let window = floatingWindows[id] { floating[id] = window }
+            guard let window = windows[id] else { return }
+            found[id] = window
+            frames[id] = targetFrames[id] ?? lastFrames[id]
+            if visible.contains(id), onScreen.contains(id) { nowVisible.insert(id) }
+        }
+
         for app in WorkspaceObserver.managedApps() {
             let pid = app.processIdentifier
             let appElement = app.axElement
             AXUIElementSetMessagingTimeout(appElement, 0.5)
             guard let elements = appElement.windowElements() else {
                 // Too busy to answer: leave its windows where they are and ask again next time.
-                for (id, window) in windows where window.pid == pid {
-                    found[id] = window
-                    frames[id] = targetFrames[id] ?? lastFrames[id]
-                    if visible.contains(id), onScreen.contains(id) { nowVisible.insert(id) }
-                }
-                for (id, window) in floatingWindows where window.pid == pid { floating[id] = window }
+                for (id, window) in windows where window.pid == pid { keep(id) }
+                for (id, window) in floatingWindows where window.pid == pid { keep(id) }
                 continue
             }
             observer?.observe(elements, of: pid)
@@ -437,7 +444,11 @@ final class TilingManager {
                     guard let new = Window(element: element, app: app) else { continue }
                     window = new
                 }
-                guard let now = window.snapshot(), now.isStandard else { continue }
+                guard let now = window.snapshot() else {
+                    keep(id)
+                    continue
+                }
+                guard now.isStandard else { continue }
                 if isFloating(window) {
                     floating[id] = window
                     // Told to float while it was out of sight on another desktop: bring it back first.
@@ -564,6 +575,7 @@ final class TilingManager {
         let structureChanged = newOrders != orders
         let arrivals = Set(newOrders.values.joined()).subtracting(orders.values.joined())
         orders = newOrders
+        if !arrivals.isEmpty { lastArrival = Date() }
 
         // Back on a macOS desktop: show the Tiles desktop it had when you left it, or the one
         // with the window you came back for (picked in Find Window, or with ⌘-Tab).
@@ -587,7 +599,7 @@ final class TilingManager {
         } else if let settling, !arrivals.isEmpty {
             if Date() < settling.until {
                 let now = arrangement
-                var next = bringBack(settling.back)
+                var next = bringBack(settling.back, switched: settling.switched)
                 if !settling.switched.isEmpty { next.workspaceLayouts.merge(now.workspaceLayouts) { $1 } }
                 for d in settling.switched {
                     next.workspaces.show(now.workspaces.active(on: d), on: d)
@@ -987,6 +999,7 @@ final class TilingManager {
         defer { lastFocused = focused }
         guard isEnabled, Date().timeIntervalSince(lastWorkspaceSwitch) > 0.6, let id = focused, id != lastFocused,
               let d = displayID(of: id), !workspaces.isShown(id, on: d) else { return }
+        if Date().timeIntervalSince(lastArrival) > 2 { settling?.switched.insert(d) }
         switchWorkspace(on: d, to: workspaces.workspace(of: id, on: d))
         scheduleRefresh()
         onMessage?(config.workspaceName(workspaces.active(on: d)))
@@ -1809,12 +1822,13 @@ final class TilingManager {
     }
 
     /// `back`, applied to the windows open now.
-    private func bringBack(_ back: Remembered) -> Arrangement {
+    private func bringBack(_ back: Remembered, switched: Set<String> = []) -> Arrangement {
         let ids = displays.map(\.id)
-        let old: Arrangement
+        let now = arrangement
+        var old: Arrangement
         switch back {
         case .exact(let saved):
-            old = saved.handingOver(to: windows.mapValues { $0.bundleID ?? "" })
+            old = saved.handingOver(to: now, open: Set(windows.keys).union(floatingWindows.keys), visible: visible)
             // Remember who took whose place, so two windows of one app don't trade places next time.
             let key = Self.setup(displays)
             if pinned[key] == saved { pinned[key] = old }
@@ -1824,7 +1838,9 @@ final class TilingManager {
             }
             old = SceneMatcher.arrangement(scene: scene, windows: open, displays: ids)
         }
-        return old.restored(over: arrangement, open: Set(windows.keys), displays: ids)
+        // Where you've switched desktops since, new windows belong on the one you're looking at.
+        for d in switched { old.workspaces.show(now.workspaces.active(on: d), on: d) }
+        return old.restored(over: now, open: Set(windows.keys), displays: ids)
     }
 
     /// What to bring back for the displays connected now. A setup saved by hand comes back as it was

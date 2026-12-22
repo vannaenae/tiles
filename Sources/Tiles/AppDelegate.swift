@@ -624,8 +624,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         DispatchQueue.main.async {
             window.contentViewController = nil
             self.applyIconPlacement()
+            self.manager.scheduleRefresh() // and the tab strips under it come back
         }
     }
+
+    func windowDidMiniaturize(_ notification: Notification) { manager.scheduleRefresh() }
 
     /// Menu bar icon and/or Dock icon. The Dock icon also shows while the window is open.
     private func applyIconPlacement() {

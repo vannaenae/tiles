@@ -107,7 +107,8 @@ enum KeyCodes {
     /// Reverse lookup for the shortcut recorder. "+" and "enter" are aliases, so skip them.
     /// Nil for a key that has no name here, such as "," on a French keyboard.
     static func name(for code: Int) -> String? {
-        table.keys.first { $0 != "+" && $0 != "enter" && self.code(for: $0) == code }
+        if let letter = typed[code], isLetter(letter) { return letter }
+        return table.keys.first { $0 != "+" && $0 != "enter" && self.code(for: $0) == code }
     }
 
     /// What's printed on the key, for showing a shortcut: "/" is the "-" key in Germany.

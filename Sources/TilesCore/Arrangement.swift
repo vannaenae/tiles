@@ -64,15 +64,17 @@ public struct Arrangement: Equatable {
     }
 
     /// Apps quit and open again (an update, a crash), and then their windows have new numbers.
-    /// Each window that closed since hands its place to one of the same app that opened since.
-    /// `open` is every window there is now, with its app.
-    public func handingOver(to open: [UInt32: String]) -> Arrangement {
+    /// Each window that closed since hands its place to one of the same app that has a tile in `now`,
+    /// one you can see before one that's minimised.
+    /// `open` is every window that still exists, floating ones included: those keep their claim.
+    public func handingOver(to now: Arrangement, open: Set<UInt32>, visible: Set<UInt32>) -> Arrangement {
         var result = self
         let mine = Set(orders.values.joined())
-        var newcomers = open.keys.filter { !mine.contains($0) }.sorted()
+        var newcomers = now.orders.values.joined().filter { !mine.contains($0) }
+            .sorted { (visible.contains($0) ? 0 : 1, $0) < (visible.contains($1) ? 0 : 1, $1) }
         for d in orders.keys.sorted() {
-            for closed in orders[d] ?? [] where open[closed] == nil {
-                guard let app = apps[closed], let i = newcomers.firstIndex(where: { open[$0] == app }) else { continue }
+            for closed in orders[d] ?? [] where !open.contains(closed) {
+                guard let app = apps[closed], let i = newcomers.firstIndex(where: { now.apps[$0] == app }) else { continue }
                 result.replace(closed, with: newcomers.remove(at: i))
             }
         }
