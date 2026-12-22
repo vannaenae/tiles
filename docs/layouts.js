@@ -20,7 +20,7 @@ function tiles(kind,n,W,H){const g=Math.round(W/180),a={x:g,y:g,w:W-2*g,h:H-2*g}
  case'columns':return cols(a,n,g);
  case'thirds':{if(n<2)return[a];if(n==2)return sc(a,2/3,g);let c=cols(a,3,g);return[c[0],c[1],...rows(c[2],n-2,g)]}
  case'grid':{let s=Math.ceil(Math.sqrt(n)),rc=a.w>=a.h?Math.ceil(n/s):s,o=[],rem=n;rows(a,rc,g).forEach((r,i)=>{let k=Math.ceil(rem/(rc-i));o.push(...cols(r,k,g));rem-=k});return o}
- case'scrolling':{let w=Math.round(.5*(a.w+g)-g),o=[];for(let i=0;i<n;i++){let x=a.x+i*(w+g);o.push(x+w<=a.x+a.w+1?{x,y:a.y,w,h:a.h}:{x:a.x+a.w-6,y:a.y,w,h:a.h})}return o}
+ case'scrolling':{let w=Math.round(.5*(a.w+g)-g);return Array.from({length:n},(_,i)=>({x:a.x+i*(w+g),y:a.y,w,h:a.h}))}
  case'monocle':return Array(n).fill(a);}}
 // [name, width and height in points, how wide it is drawn next to the widest screen]
 const SCREENS = [['MacBook 14″', 1512, 945, .62], ['27″', 2560, 1415, .8], ['34″ ultrawide', 3440, 1415, .92], ['49″', 5120, 1415, 1]];
@@ -44,8 +44,11 @@ const wins = WINDOWS.map(([name, , bg], w) => {
 
 function seg(id, items, isOn, pick) {
   const el = document.getElementById(id);
-  el.innerHTML = items.map((label, i) => `<button role="tab" aria-selected="${isOn(i)}">${label}</button>`).join('');
-  [...el.children].forEach((b, i) => b.onclick = () => { pick(i); render(); });
+  if (!el.children.length) {
+    el.innerHTML = items.map(label => `<button>${label}</button>`).join('');
+    [...el.children].forEach((b, i) => b.onclick = () => { pick(i); render(); });
+  }
+  [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', isOn(i)));
 }
 function render() {
   seg('screens', SCREENS.map(s => s[0]), i => i === screen, i => v = views[screen = i]);
@@ -58,7 +61,14 @@ function render() {
   desk.style.width = width + 'px'; desk.style.height = Math.round(H * s) + 'px'; bar.style.height = MENU_BAR * s + 'px'; desk.style.setProperty('--s', s);
   const { n, order } = v;
   if (order.indexOf(v.focused) >= n) v.focused = order[0];
-  slots = frames(v.layout, n, W, H - MENU_BAR).map(r => ({ x: r.x * s, y: (r.y + MENU_BAR) * s, w: r.w * s, h: r.h * s }));
+  const tiled = frames(v.layout, n, W, H - MENU_BAR);
+  if (v.layout === 'scrolling') { // the row slides just far enough to show the focused window
+    const f = tiled[order.indexOf(v.focused)], last = tiled[n - 1], gap = tiled[0].x;
+    v.off = Math.max(0, Math.min(v.off || 0, last.x + last.w + gap - W));
+    v.off = Math.min(Math.max(v.off, f.x + f.w + gap - W), f.x - gap);
+    tiled.forEach(r => r.x -= v.off);
+  }
+  slots = tiled.map(r => ({ x: r.x * s, y: (r.y + MENU_BAR) * s, w: r.w * s, h: r.h * s }));
   order.forEach((w, slot) => {
     const d = wins[w];
     d.classList.toggle('focus', w === v.focused && slot < n);
@@ -66,7 +76,8 @@ function render() {
     if (slot >= n) { d.style.opacity = 0; d.style.pointerEvents = 'none'; return; }
     const r = slots[slot];
     d.style.opacity = 1; d.style.pointerEvents = ''; d.style.zIndex = w === v.focused ? 2 : 1; d.style.borderRadius = Math.max(3, 10 * s) + 'px';
-    Object.assign(d.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    // Like the app, a window that has slid away leaves a sliver at the edge.
+    Object.assign(d.style, { left: Math.max(6 * s - r.w, Math.min(r.x, width - 6 * s)) + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
   });
   const [a, b] = slots.slice(-2), full = b && v.layout !== 'monocle' && v.layout !== 'scrolling' && a.x === b.x && a.y === b.y;
   document.getElementById('count').textContent = `${n} window${n === 1 ? '' : 's'} on the ${SCREENS[screen][0]}. ${full ? 'It’s full, so the last ones share a tile, as tabs in the app. ' : ''}Switch screens and come back: each one keeps its own view.`;
@@ -75,6 +86,11 @@ function render() {
 // Like the app: drag a window onto another to swap them, click to focus, double-click to make it the main window.
 function swap(a, b) { [v.order[a], v.order[b]] = [v.order[b], v.order[a]]; }
 function makeMain(w) { swap(0, v.order.indexOf(w)); v.focused = w; }
+// The next window (or the one before) in the same tile: all of them in Monocle, the last ones on a full screen.
+function sameTile(k, step) {
+  for (let i = 1; i < v.n; i++) { const j = (k + step * i + v.n) % v.n; if (slots[j].x === slots[k].x && slots[j].y === slots[k].y) return j; }
+  return -1;
+}
 function slotAt(x, y, except) { return slots.findIndex((r, k) => k !== except && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h); }
 function startDrag(e, w) {
   const d = wins[w], from = v.order.indexOf(w), x0 = e.clientX, y0 = e.clientY;
@@ -93,8 +109,9 @@ function startDrag(e, w) {
     d.classList.remove('drag'); d.style.transform = ''; mark(-1);
     tried = true; document.getElementById('hint').classList.add('done');
     if (moved && target >= 0) swap(from, target);
-    // In Monocle every window fills the screen, so a click brings the next one forward.
-    v.focused = !moved && v.layout === 'monocle' ? v.order[(from + 1) % v.n] : w;
+    // Clicking the front window of a shared tile brings the next one forward.
+    const next = sameTile(from, 1);
+    v.focused = !moved && w === v.focused && next >= 0 ? v.order[next] : w;
     render();
   };
   d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
@@ -105,7 +122,8 @@ desk.addEventListener('keydown', e => {
   if (dir) {
     const here = slots[v.order.indexOf(v.focused)], cx = r => r.x + r.w / 2, cy = r => r.y + r.h / 2;
     const ahead = slots.map((r, k) => [k, (cx(r) - cx(here)) * dir[0] + (cy(r) - cy(here)) * dir[1], Math.hypot(cx(r) - cx(here), cy(r) - cy(here))]).filter(c => c[1] > 1).sort((a, b) => a[2] - b[2])[0];
-    if (ahead) v.focused = v.order[ahead[0]];
+    const k = ahead ? ahead[0] : sameTile(v.order.indexOf(v.focused), dir[0] + dir[1]);
+    if (k >= 0) v.focused = v.order[k];
   } else if (e.key === 'Enter') makeMain(v.focused);
   else if (e.key === ' ') v.layout = LAYOUTS[(LAYOUTS.findIndex(l => l[0] === v.layout) + 1) % LAYOUTS.length][0];
   else return;

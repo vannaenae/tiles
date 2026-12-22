@@ -10,6 +10,7 @@
 <meta property="og:description" content="Try the Tiles layouts with real windows: pick a screen size, a layout, and add or remove windows.">
 <meta property="og:image" content="img/real-apps.jpg">
 <link rel="stylesheet" href="site.css">
+<noscript><style>.play { display:none; }</style></noscript>
 </head>
 <body>
 <div class="wrap">
@@ -25,8 +26,8 @@
   </div>
 
   <section class="play" style="padding-top:8px">
-    <div class="tabs" id="screens" role="tablist" aria-label="Screen size"></div><br>
-    <div class="tabs" id="layouts" role="tablist" aria-label="Layout"></div>
+    <div class="tabs" id="screens" role="group" aria-label="Screen size"></div><br>
+    <div class="tabs" id="layouts" role="group" aria-label="Layout"></div>
     <div class="row"><button class="copy" id="add">+ Window</button><button class="copy ghost" id="remove">− Window</button></div>
     <p class="sub" id="count" aria-live="polite"></p>
     <p class="hint" id="hint"><b>This screen is live. Try it now.</b> Drag a window onto another to swap them. Double-click one to make it the main window.</p>

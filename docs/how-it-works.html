@@ -25,8 +25,8 @@
 .moves .lines { display:grid; grid-template-rows:0fr; transition:grid-template-rows .35s ease; }
 .moves li.on .lines { grid-template-rows:1fr; }
 .moves .lines > div { overflow:hidden; }
-.moves p { margin:8px 0 0 31px; font-size:16px; color:var(--sec); opacity:.7; transition:opacity .3s, color .3s; }
-.moves p.now { color:var(--text); opacity:1; }
+.moves p { margin:8px 0 0 31px; font-size:16px; position:relative; }
+.moves p.now::before { content:""; position:absolute; left:-19px; top:.55em; width:7px; height:7px; border-radius:50%; background:#fff; }
 .pager { display:none; }
 
 .rig { min-width:0; }
@@ -57,19 +57,22 @@
 .lip { height:12px; margin:0 -5%; background:#c9cacf; border-radius:0 0 12px 12px; }
 .note { text-align:center; color:var(--sec); font-size:14px; margin:14px 0 0; }
 
-@media (max-width:860px) {
+@media (max-width:860px), (max-height:500px) {
   .pin { grid-template-columns:1fr; grid-template-rows:auto auto; gap:20px; align-content:center; }
   .rig { order:-1; padding:0 3%; }
   .moves li { display:none; border:0; padding:0; min-height:132px; }
   .moves li.on { display:block; }
-  .moves .head { font-size:22px; } .moves p { margin-left:0; } .moves p:not(.now) { display:none; }
+  .moves .head { font-size:22px; } .moves p { margin-left:0; } .moves p:not(.now), .moves p.now::before { display:none; }
   .pager { display:flex; justify-content:center; gap:8px; margin-top:6px; }
   .pager button { width:30px; height:30px; border-radius:50%; background:var(--screen); font:600 13px ui-monospace, Menlo, monospace; color:var(--sec); }
   .pager button.on { background:#fff; color:#1d1d1f; }
   .note { display:none; }
 }
+/* A phone held sideways: text and screen side by side. */
+@media (max-height:500px) and (orientation:landscape) { .pin { grid-template-columns:1fr 1.2fr; grid-template-rows:none; } .rig { order:0; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } .app, .cursor, .keys, .tabbar, .moves .lines { transition:none; } .keys.press span { animation:none; } }
 </style>
+<noscript><style>#track { display:none; }</style></noscript>
 </head>
 <body>
 <div class="wrap">
@@ -85,6 +88,7 @@
     <p class="lede winkeys">On a Windows keyboard, <kbd>⌃</kbd> is Ctrl and <kbd>⌥</kbd> is Alt, so shortcuts are Ctrl + Alt + a key.</p>
   </div>
 
+  <noscript><p class="lede center">The demo needs JavaScript. The <a href="features.html">features page</a> lists every move and its shortcut.</p></noscript>
   <div id="track">
     <div class="pin">
       <div>
@@ -106,7 +110,6 @@
       </div>
     </div>
   </div>
-  <noscript><p class="lede">This page needs JavaScript to play the demo. The <a href="features.html">features list</a> covers the same ground.</p></noscript>
 
   <section>
     <h2>Unplugging needs no move at all</h2>

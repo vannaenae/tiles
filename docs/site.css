@@ -1,4 +1,4 @@
-:root { --c:#C8347A; --accent:var(--c); --bg:var(--c); --card:rgba(255,255,255,.12); --text:#fff; --sec:rgba(255,255,255,.92); --line:rgba(255,255,255,.24); --tile2:rgba(232,100,60,.28); --screen:rgba(255,255,255,.14); }
+:root { --c:#C8347A; --accent:var(--c); --bg:var(--c); --card:rgba(0,0,0,.12); --text:#fff; --sec:#fff; --line:rgba(255,255,255,.24); --screen:rgba(0,0,0,.14); }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
 a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
@@ -20,7 +20,6 @@ h2 { font-size:clamp(28px,4vw,40px); letter-spacing:-.015em; text-align:center; 
 .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:28px 36px; }
 .card { padding:4px 0; }
 .card h3 { margin:0 0 6px; font-size:18px; } .card p { margin:0; color:var(--sec); font-size:15px; }
-.card .k { font-size:22px; margin-bottom:8px; }
 table { width:100%; border-collapse:collapse; background:var(--card); border-radius:16px; overflow:hidden; border:1px solid var(--line); font-size:15px; }
 td, th { padding:12px 16px; border-bottom:1px solid var(--line); text-align:left; } tr:last-child td { border-bottom:0; }
 kbd { font:13px ui-monospace, Menlo, monospace; background:var(--screen); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
@@ -35,7 +34,7 @@ footer a { margin:0 8px; }
 .slides { display:grid; gap:28px; margin-bottom:28px; }
 /* A slide: one colour with two soft blocks, a heading and real screenshots. */
 .slide { position:relative; isolation:isolate; overflow:hidden; padding:clamp(32px,5vw,56px) clamp(16px,6vw,72px); border-radius:18px; text-align:center; background:var(--s); box-shadow:0 0 0 1px var(--line); }
-.slide::before, .slide::after { content:""; position:absolute; z-index:-1; background:rgba(255,255,255,.08); }
+.slide::before, .slide::after { content:""; position:absolute; z-index:-1; background:rgba(255,255,255,.05); }
 .slide::before { inset:0 0 70% 38%; border-bottom-left-radius:60px; } .slide::after { inset:22% 64% 0 0; border-top-right-radius:60px; }
 .slide { scroll-margin-top:20px; } .slide h2 { margin:0 0 8px; } .slide p { max-width:640px; margin:0 auto 24px; color:var(--sec); } .slide p:last-child { margin:24px auto 0; }
 .slide img { display:block; width:100%; height:auto; border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.3); }
@@ -44,13 +43,9 @@ footer a { margin:0 8px; }
 .btn, .copy { transition:transform 140ms var(--ease-out); } .btn:active, .copy:active { transform:scale(.97); }
 .js .reveal { opacity:0; transform:translateY(12px); transition:opacity 500ms var(--ease-out), transform 500ms var(--ease-out); transition-delay:calc(var(--i,0) * 60ms); }
 .js .reveal[data-visible] { opacity:1; transform:none; }
-.switch { max-width:980px; margin:36px auto 0; }
 .tabs { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:5px; margin-bottom:18px; background:var(--screen); border-radius:999px; }
 .tabs button { background:none; color:var(--sec); padding:8px 16px; border-radius:999px; font-size:15px; font-weight:600; transition:background-color 200ms ease, color 200ms ease, transform 140ms var(--ease-out); }
-.tabs button[aria-selected=true] { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); } .tabs button:active { transform:scale(.97); }
-.stage { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; box-shadow:0 0 0 1px var(--line); background:#000; }
-.stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(.97); transition:opacity 500ms var(--ease-in-out), transform 500ms var(--ease-in-out); }
-.stage img.on { opacity:1; transform:none; }
+.tabs button[aria-pressed=true] { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); } .tabs button:active { transform:scale(.97); }
 .strip { overflow:hidden; margin-top:56px; padding:14px 0; border-block:1px solid var(--line); color:var(--sec); font-weight:600; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
 .strip > div { display:flex; width:max-content; animation:strip 40s linear infinite; } .strip span { padding:0 28px; white-space:nowrap; }
 @keyframes strip { to { transform:translateX(-50%); } }
@@ -59,7 +54,7 @@ footer a { margin:0 8px; }
 @keyframes rise { from { opacity:0; transform:translateY(12px); } }
 @media (prefers-reduced-motion:reduce) {
   .js .reveal { transform:none; transition:opacity 200ms ease; transition-delay:0s; }
-  .hero > * { animation:none; } .strip > div { animation:none; } .stage img { transform:none; transition:opacity 200ms ease; }
+  .hero > * { animation:none; } .strip > div { animation:none; }
 }
 @media (max-width:760px) { nav a:not(.home) { order:2; margin:0 auto 0 0; font-size:14px; padding:6px 0; } nav a.gh { display:none; } .install code { font-size:12px; } }
 nav a.home { display:flex; align-items:center; gap:12px; margin:0; } nav a[aria-current] { color:var(--accent); }
@@ -78,7 +73,7 @@ nav a.home { display:flex; align-items:center; gap:12px; margin:0; } nav a[aria-
 .win.focus { outline:2px solid color-mix(in srgb, var(--c) 45%, #fff); }
 .win.drag { transition:none; cursor:grabbing; z-index:5 !important; opacity:.92; box-shadow:0 18px 44px rgba(0,0,0,.55); }
 .win.drop::after { content:""; position:absolute; inset:0; background:color-mix(in srgb, var(--accent) 28%, transparent); }
-.desk:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.desk:focus-visible { outline:3px solid #fff; outline-offset:-3px; z-index:1; }
 .kinds { max-width:760px; margin:0 auto; } .kinds dt { font-weight:600; margin-top:14px; } .kinds dd { margin:2px 0 0; color:var(--sec); }
 /* A Mac display around a screen: black bezel, silver stand. */
 .mac { position:relative; max-width:1000px; margin:18px auto 64px; padding:10px; border-radius:16px; background:#0c0c0e; }
@@ -91,16 +86,17 @@ nav a.home { display:flex; align-items:center; gap:12px; margin:0; } nav a[aria-
 @keyframes nudge { 40% { transform:translate(14px,-8px); } }
 @media (prefers-reduced-motion:reduce) { .win, .desk { transition:none; } .hint, .win.nudge { animation:none; } }
 /* The page sits on the pink from the App Store slides: flat colour with two soft blocks. */
-body::before, body::after { content:""; position:fixed; z-index:-1; background:rgba(255,255,255,.07); }
+body::before, body::after { content:""; position:fixed; z-index:-1; background:rgba(255,255,255,.05); }
 body::before { inset:0 0 72% 38%; border-bottom-left-radius:80px; } body::after { inset:17% 65% 0 0; border-top-right-radius:80px; }
 a { color:#fff; text-decoration:underline; } nav a, .btn { text-decoration:none; } nav a[aria-current] { color:#fff; text-decoration:underline; text-underline-offset:6px; }
-.btn, .copy, .tabs button[aria-selected=true] { background:#fff; color:#1d1d1f; } .ghost { background:var(--screen); color:#fff; }
+.btn, .copy, .tabs button[aria-pressed=true] { background:#fff; color:#1d1d1f; } .ghost { background:var(--screen); color:#fff; }
 /* Visitors pick the colour and light or dark (site.js sets --c and data-theme, and remembers them). */
-:root[data-theme=dark] { --bg:color-mix(in srgb, var(--c) 26%, #0b0b0d); }
+:root[data-theme=dark] { --bg:color-mix(in srgb, var(--c) 26%, #0b0b0d); --card:rgba(255,255,255,.12); --screen:rgba(255,255,255,.14); --sec:rgba(255,255,255,.92); }
+.slide { --screen:rgba(0,0,0,.14); --sec:#fff; }
 body { transition:background-color 400ms ease; } nav { flex-wrap:wrap; }
 .pick { display:flex; align-items:center; gap:8px; margin-left:20px; } @media (max-width:760px) { .pick { margin-left:0; } }
 .pick button { width:26px; height:26px; padding:0; border-radius:50%; border:2px solid #fff; background:var(--d); transition:transform 140ms var(--ease-out); }
-.pick button[aria-pressed=true] { outline:2px solid #fff; outline-offset:2px; } .pick button:active { transform:scale(.9); }
+.pick button[aria-pressed=true] { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px #fff; } .pick button:focus-visible { outline:2px dashed #fff; outline-offset:6px; } .pick button:active { transform:scale(.9); }
 .pick .mode { width:auto; padding:0 12px; border:0; border-radius:999px; background:var(--screen); color:#fff; font-size:13px; font-weight:600; }
 /* The two background blocks drift in slowly, then keep moving. */
 body::before { animation:block-a 2.6s var(--ease-out) backwards, drift-a 16s ease-in-out 2.6s infinite alternate; } body::after { animation:block-b 2.6s var(--ease-out) .3s backwards, drift-b 20s ease-in-out 2.9s infinite alternate; }
