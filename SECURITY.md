@@ -36,7 +36,7 @@ We fix security problems in the **latest release** only. Please update before yo
 - **The updater:** the update check, the download, and the code-signature check that makes sure an update is signed by the Tiles developer (team ID GQ638955FB) before it's installed.
 - **The install script** (`install.sh`), including its own signature check and its uninstall option.
 - **The Homebrew cask** in this repository.
-- **The website** at <https://i-tilesapp.vercel.app/>.
+- **The website** at <https://the-tiles.vercel.app/>.
 
 ## What's out of scope
 

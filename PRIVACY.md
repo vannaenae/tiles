@@ -4,7 +4,7 @@
 
 **Effective 10 November 2026**
 
-Tiles is a free, open-source window manager for Mac. It is a SOULSPCE Collective product. This policy covers the Tiles app and the Tiles website at <https://i-tilesapp.vercel.app/>. In this policy, "we" and "us" means SOULSPCE Collective.
+Tiles is a free, open-source window manager for Mac. It is a SOULSPCE Collective product. This policy covers the Tiles app and the Tiles website at <https://the-tiles.vercel.app/>. In this policy, "we" and "us" means SOULSPCE Collective.
 
 ## The short version
 
@@ -89,7 +89,7 @@ We hold no personal data about you, so there is nothing for us to access, correc
 - **Turn off update checks:** Settings → General → Updates, or `"checkForUpdates": false` in the config file.
 - **Remove Accessibility access:** System Settings → Privacy & Security → Accessibility.
 - **Delete your data:** delete `~/.config/tiles` and `~/Library/Application Support/Tiles`, and any settings files you exported.
-- **Remove Tiles completely:** see the uninstall steps on the [Support page](https://i-tilesapp.vercel.app/support.html#uninstall-tiles). If you used the install script, run `curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall`, then delete the two folders above.
+- **Remove Tiles completely:** see the uninstall steps on the [Support page](https://the-tiles.vercel.app/support.html#uninstall-tiles). If you used the install script, run `curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall`, then delete the two folders above.
 
 Depending on where you live, you may have legal rights over your personal data, such as the right to complain to your local data protection authority. Those rights still apply.
 
@@ -113,8 +113,8 @@ For the Mac App Store listing ("App Privacy" in App Store Connect):
 | Data collection | **Data Not Collected.** Tiles does not collect any data from this app. |
 | Tracking | **No.** Tiles does not track you across apps or websites owned by other companies. |
 | Third-party SDKs | None. |
-| Privacy Policy URL | <https://i-tilesapp.vercel.app/privacy.html> |
-| Support URL | <https://i-tilesapp.vercel.app/support.html> |
+| Privacy Policy URL | <https://the-tiles.vercel.app/privacy.html> |
+| Support URL | <https://the-tiles.vercel.app/support.html> |
 
 Notes for whoever fills in the form:
 

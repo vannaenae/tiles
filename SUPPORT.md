@@ -152,6 +152,6 @@ Finally, you can remove Tiles from **System Settings → Privacy & Security → 
 
 ## More
 
-- [Privacy Policy](https://i-tilesapp.vercel.app/privacy.html)
-- [Terms of Use](https://i-tilesapp.vercel.app/terms.html)
+- [Privacy Policy](https://the-tiles.vercel.app/privacy.html)
+- [Terms of Use](https://the-tiles.vercel.app/terms.html)
 - [Source code and documentation](https://github.com/vannaenae/tiles)

@@ -12,22 +12,20 @@ public enum TilingOrder {
         let presentSet = Set(present)
         var result = order.filter { presentSet.contains($0) }
         var known = Set(result)
-        for id in present where !known.contains(id) {
-            switch placement {
-            case .end:
-                result.append(id)
-            case .master:
-                result.insert(id, at: 0)
-            case .afterFocused:
-                if let f = focused, f != id, let i = result.firstIndex(of: f) {
-                    result.insert(id, at: i + 1)
-                } else {
-                    result.append(id)
-                }
-            }
-            known.insert(id)
+        // Several can arrive at once (Tiles starting, a monitor unplugged): they go in together,
+        // in the order given.
+        let new = present.filter { known.insert($0).inserted }
+        switch placement {
+        case .end: result += new
+        case .master: result = new + result
+        case .afterFocused: result.insert(contentsOf: new, at: focused.flatMap { result.firstIndex(of: $0) }.map { $0 + 1 } ?? result.count)
         }
         return result
+    }
+
+    /// Puts `id` first. Unlike `promote`, doing it twice changes nothing.
+    public static func moveToFront<ID: Equatable>(_ order: [ID], _ id: ID) -> [ID] {
+        order.contains(id) ? [id] + order.filter { $0 != id } : order
     }
 
     public static func swap<ID: Equatable>(_ order: [ID], _ a: ID, _ b: ID) -> [ID] {

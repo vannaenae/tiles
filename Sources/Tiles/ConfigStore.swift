@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 import TilesCore
 
@@ -7,13 +8,17 @@ final class ConfigStore {
     static let directory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".config/tiles", isDirectory: true)
     static let fileURL = directory.appendingPathComponent("config.json")
+    /// The real file, when config.json is a link into a dotfiles folder. Saving through it keeps the link.
+    private static var file: URL { fileURL.resolvingSymlinksInPath() }
 
     private(set) var config: Config = .default
     private(set) var lastError: String?
     var onChange: ((Config) -> Void)?
 
-    private var timer: Timer?
+    /// The file on disk has a mistake in it, so `config` is the last good version.
+    private var isBroken = false
     private var lastModified: Date?
+    private var stream: FSEventStreamRef?
 
     init() {
         ensureFileExists()
@@ -21,67 +26,100 @@ final class ConfigStore {
         watch()
     }
 
-    deinit { timer?.invalidate() }
+    deinit {
+        guard let stream else { return }
+        FSEventStreamStop(stream)
+        FSEventStreamInvalidate(stream)
+        FSEventStreamRelease(stream)
+    }
 
     func ensureFileExists() {
-        let fm = FileManager.default
-        guard !fm.fileExists(atPath: Self.fileURL.path) else { return }
-        try? fm.createDirectory(at: Self.directory, withIntermediateDirectories: true)
-        if let data = try? Config.default.encoded() {
-            try? data.write(to: Self.fileURL, options: .atomic)
-        }
+        guard !FileManager.default.fileExists(atPath: Self.file.path) else { return }
+        try? write(.default)
     }
 
     @discardableResult
     func load() -> Bool {
         lastModified = modificationDate()
         do {
-            let data = try Data(contentsOf: Self.fileURL)
+            let data = try Data(contentsOf: Self.file)
             var loaded = try Config.decode(data)
             // A file written by an older Tiles picks up changed defaults once, then is left alone.
             let version = Config.fileVersion(data)
             if version < Config.currentVersion {
                 loaded = loaded.migrated(from: version)
-                if let updated = try? loaded.encoded() {
-                    try? updated.write(to: Self.fileURL, options: .atomic)
-                    lastModified = modificationDate()
-                }
+                try? write(loaded)
             }
             config = loaded
             lastError = nil
+            isBroken = false
             return true
         } catch let error as DecodingError {
             lastError = Self.describe(error)
         } catch {
             lastError = error.localizedDescription
         }
+        isBroken = true
         return false
     }
 
     /// Changes a setting from the menu and writes it back to the file.
     func update(_ change: (inout Config) -> Void) {
+        // An edit saved in a text editor a moment ago is picked up, not overwritten.
+        if modificationDate() != lastModified { load() }
         var updated = config
         change(&updated)
         config = updated
-        if let data = try? updated.encoded() {
-            try? data.write(to: Self.fileURL, options: .atomic)
-            lastModified = modificationDate()
+        do {
+            if isBroken { try setAside() }
+            try write(config)
+            lastError = nil
+            isBroken = false
+        } catch {
+            lastError = error.localizedDescription
         }
-        onChange?(updated)
+        onChange?(config)
+    }
+
+    /// Keeps a copy of a file Tiles couldn't read before replacing it: somebody typed that.
+    private func setAside() throws {
+        guard FileManager.default.fileExists(atPath: Self.file.path) else { return }
+        let stamp = Int(Date().timeIntervalSince1970)
+        try FileManager.default.copyItem(at: Self.file, to: Self.directory.appendingPathComponent("config.broken-\(stamp).json"))
+    }
+
+    private func write(_ config: Config) throws {
+        try FileManager.default.createDirectory(at: Self.file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try config.encoded().write(to: Self.file, options: .atomic)
+        lastModified = modificationDate()
     }
 
     private func modificationDate() -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: Self.fileURL.path))?[.modificationDate] as? Date
+        (try? FileManager.default.attributesOfItem(atPath: Self.file.path))?[.modificationDate] as? Date
     }
 
-    /// Checks the file's modification date once a second. Catches every kind of save:
-    /// editors that replace the file and editors that write into it.
+    /// macOS tells us when something in the folder changes, so nothing runs in between. Covers editors
+    /// that replace the file, editors that write into it, and a file that's really somewhere else.
     private func watch() {
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self, self.modificationDate() != self.lastModified else { return }
-            self.load()
-            self.onChange?(self.config)
+        let folders = Set([Self.directory.resolvingSymlinksInPath(), Self.file.deletingLastPathComponent()].map(\.path))
+        var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
+                                           retain: nil, release: nil, copyDescription: nil)
+        let changed: FSEventStreamCallback = { _, info, _, _, _, _ in
+            guard let info else { return }
+            Unmanaged<ConfigStore>.fromOpaque(info).takeUnretainedValue().reloadIfChanged()
         }
+        stream = FSEventStreamCreate(nil, changed, &context, Array(folders) as CFArray,
+                                     FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.2,
+                                     FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))
+        guard let stream else { return }
+        FSEventStreamSetDispatchQueue(stream, .main)
+        FSEventStreamStart(stream)
+    }
+
+    private func reloadIfChanged() {
+        guard modificationDate() != lastModified else { return }
+        load()
+        onChange?(config)
     }
 
     private static func describe(_ error: DecodingError) -> String {

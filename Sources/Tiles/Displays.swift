@@ -9,8 +9,11 @@ struct Display: Equatable {
     /// Visible frame (minus menu bar and Dock) in top-left-origin global coordinates.
     let area: Rect
     let fullFrame: Rect
+    /// The Mac's own screen.
+    let isBuiltIn: Bool
 
-    var aspectRatio: Double { area.height > 0 ? area.width / area.height : 1 }
+    /// Of the whole screen: a tall Dock doesn't make a 16:9 display ultrawide.
+    var aspectRatio: Double { fullFrame.height > 0 ? fullFrame.width / fullFrame.height : 1 }
 
     static func current() -> [Display] {
         let screens = NSScreen.screens
@@ -21,7 +24,8 @@ struct Display: Equatable {
                 id: screen.stableID,
                 name: screen.localizedName,
                 area: flip(screen.visibleFrame, primaryHeight: primaryHeight),
-                fullFrame: flip(screen.frame, primaryHeight: primaryHeight)
+                fullFrame: flip(screen.frame, primaryHeight: primaryHeight),
+                isBuiltIn: CGDisplayIsBuiltin(screen.displayID) != 0
             )
         }
         .sorted { ($0.fullFrame.x, $0.fullFrame.y) < ($1.fullFrame.x, $1.fullFrame.y) }

@@ -49,7 +49,11 @@ public enum ScrollingLayout {
         }
         off = off.clamped(to: 0...max(0, total - view.width))
 
+        // One corner for everything that hides, away from the neighbour: tucked in on the side the
+        // neighbour is on, the rest of the window lay across that display.
+        let cornerRight = !hideRight || hideLeft
         let frames = w.indices.map { i -> Rect in
+            let corner = Rect(x: cornerRight ? area.maxX - 1 : area.minX - w[i] + 1, y: area.maxY - 1, width: w[i], height: view.height)
             let screenX = view.x + x[i] - off
             let atStripPosition = Rect(x: screenX, y: view.y, width: w[i], height: view.height)
             if screenX >= view.minX - 1, screenX + w[i] <= view.maxX + 1 { return atStripPosition }
@@ -59,11 +63,11 @@ public enum ScrollingLayout {
             // ponytail: corner-hiding assumes no display sits below this one; arrange displays side by side.
             if screenX < view.minX {
                 return hideLeft
-                    ? Rect(x: area.minX - w[i] + 1, y: area.maxY - 1, width: w[i], height: view.height)
+                    ? corner
                     : Rect(x: view.minX - w[i] + sliver, y: view.y, width: w[i], height: view.height)
             }
             return hideRight
-                ? Rect(x: area.maxX - 1, y: area.maxY - 1, width: w[i], height: view.height)
+                ? corner
                 : Rect(x: view.maxX - sliver, y: view.y, width: w[i], height: view.height)
         }
         return Result(frames: frames.map(\.integral), offset: off)
