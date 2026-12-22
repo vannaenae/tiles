@@ -88,7 +88,7 @@ Tiles is not directed at children. It collects no data from anyone, including ch
 
 ## Your rights and choices
 
-Everything Tiles saves is on your Mac and under your control. The only personal data we could hold about you is in an email you've sent us. Write to us and we'll tell you what we have, correct it or delete it.
+Everything Tiles saves is on your Mac and under your control. The only personal data we could hold about you is in an email you've sent us, and you can write to us about that.
 
 - **Turn off update checks:** Settings → General → Updates, or `"checkForUpdates": false` in the config file.
 - **Remove Accessibility access:** System Settings → Privacy & Security → Accessibility.
