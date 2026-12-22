@@ -78,7 +78,7 @@ extension AXUIElement {
         guard AXUIElementCopyAttributeValue(self, name as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var result = initial
-        guard AXValueGetValue(value as! AXValue, type, &result) else { return nil }
+        guard withUnsafeMutablePointer(to: &result, { AXValueGetValue(value as! AXValue, type, $0) }) else { return nil }
         return result
     }
 

@@ -22,7 +22,9 @@ jobs:
       VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - name: Check version
-        run: '[[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.2.3"; exit 1; }'
+        run: |
+          [[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.2.3"; exit 1; }
+          echo "TAG=v${VERSION#v}" >> "$GITHUB_ENV"
       # Third-party actions pinned to exact commits so a moved tag can't change what runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -49,6 +51,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')"
+          [ -n "$IDENTITY" ] || { echo "The certificate has no valid Developer ID Application identity (expired?)"; exit 1; }
           echo "CODESIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
       - name: Package app
@@ -57,6 +60,8 @@ jobs:
           # Stable names so .../releases/latest/download/<name> always works.
           cp dist/Tiles-*.zip dist/Tiles.zip
           cp scripts/install.sh dist/install.sh
+          # The app and install.sh refuse updates that aren't signed by this team, so never publish one.
+          codesign --verify --deep --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "GQ638955FB"' dist/Tiles.app
 
       # Signing is done: remove the key before any third-party code runs.
       - name: Remove signing keychain
@@ -66,7 +71,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          tag_name: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+          tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}
           files: |
             dist/*.zip

@@ -35,20 +35,25 @@ curl -fL --progress-bar "https://github.com/$REPO/releases/latest/download/Tiles
 ditto -x -k "$TMP/Tiles.zip" "$TMP"
 
 echo "==> Installing to $DEST"
-team() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p'; }
+team() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p' || true; }
 OLD_TEAM=""
 [ -d "$DEST/Tiles.app" ] && OLD_TEAM="$(team "$DEST/Tiles.app")"
 NEW_TEAM="$(team "$TMP/Tiles.app")"
 # Only install a copy signed by the Tiles developer team.
 EXPECTED_TEAM="GQ638955FB"
-if [ "$NEW_TEAM" != "$EXPECTED_TEAM" ] || ! codesign --verify --deep --strict "$TMP/Tiles.app" 2>/dev/null; then
+if ! codesign --verify --deep --strict -R "=anchor apple generic and certificate leaf[subject.OU] = \"$EXPECTED_TEAM\"" "$TMP/Tiles.app" 2>/dev/null; then
   echo "This download isn't signed by the Tiles developer (expected team $EXPECTED_TEAM). Not installing." >&2
   exit 1
 fi
 quit_tiles
 mkdir -p "$DEST"
-rm -rf "$DEST/Tiles.app"
-mv "$TMP/Tiles.app" "$DEST/Tiles.app"
+# Move the old copy aside first, so a failed move never leaves you without Tiles.
+[ -d "$DEST/Tiles.app" ] && mv "$DEST/Tiles.app" "$TMP/old.app"
+if ! mv "$TMP/Tiles.app" "$DEST/Tiles.app"; then
+  [ -d "$TMP/old.app" ] && mv "$TMP/old.app" "$DEST/Tiles.app"
+  echo "Couldn't put Tiles in $DEST. Nothing was changed." >&2
+  exit 1
+fi
 # curl downloads aren't quarantined, but clear it in case, so no "unidentified developer" prompt.
 xattr -dr com.apple.quarantine "$DEST/Tiles.app" 2>/dev/null || true
 # A copy signed differently has its own Accessibility entry; clear the stale one so the switch works.

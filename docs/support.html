@@ -71,7 +71,8 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <li>Press <strong>⌃⌥</strong> + arrow keys to move focus between windows, and <strong>⌃⌥⇧</strong> + arrows to swap them.</li>
 <li>Press <strong>⌃⌥F</strong> to float or tile the focused window.</li>
 <li>Open <strong>Open Tiles…</strong> (⌘, from the menu) for the dashboard and settings. Turn on <strong>Launch at login</strong> in <strong>General</strong>.</li>
-<li>Every setting is also in <code>~/.config/tiles/config.json</code>. Choose <strong>Edit Config File…</strong> in the menu to open it.</li>
+<li>Unplug or plug in a monitor whenever you like. Tiles keeps a separate view for each set of screens and brings the right one back. See <strong>Settings → Setups</strong>.</li>
+<li>Every setting is also in the file <code>~/.config/tiles/config.json</code>, if you prefer editing text.</li>
 </ul>
 <h2 id="common-fixes">Common fixes</h2>
 <h3 id="accessibility-is-switched-on-but-nothing-moves">Accessibility is switched on, but nothing moves</h3>
@@ -86,18 +87,25 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <ul>
 <li>Windows in native full screen are left alone.</li>
 <li>Tiles tiles the current Space only.</li>
-<li>Stage Manager should be off.</li>
+<li>Stage Manager should be off, and so should macOS's own window tiling (System Settings → Desktop &amp; Dock → Windows). The dashboard tells you when either is on.</li>
 <li>Check whether the window is floating: press <strong>⌃⌥F</strong>, or look at your app rules in <strong>Settings → App Rules</strong>.</li>
 <li>Check that tiling is on: press <strong>⌃⌥T</strong>, or see <strong>Tiling On</strong> in the menu.</li>
 <li>Press <strong>⌃⌥R</strong> to retile everything.</li>
 </ul>
 <h3 id="windows-disappeared">Windows disappeared</h3>
-<p>They are probably on another workspace. Press <strong>⌃⌘1</strong> to go back to workspace 1. The menu bar and dashboard show which workspaces hold windows. Turning tiling off or quitting Tiles always brings every window back.</p>
+<p>They are probably on another desktop. Press <strong>⌃⌥1</strong> to go back to desktop 1. The menu bar and dashboard show which desktops hold windows. Turning tiling off or quitting Tiles always brings every window back.</p>
+<h3 id="my-windows-came-back-in-the-wrong-place">My windows came back in the wrong place</h3>
+<ul>
+<li>Press <strong>⌃⌥Z</strong> to undo, any time in the next two minutes.</li>
+<li>Arrange them how you want, then press <strong>⌃⌥S</strong>. That view is now kept for these screens and always comes back exactly like that.</li>
+<li>To go back to "however I last left it", change <strong>Comes back</strong> in <strong>Settings → Setups</strong>, or use the trash button there to start over.</li>
+<li>Apps that were closed when you unplugged can't be put back until you open them.</li>
+</ul>
 <h3 id="the-menu-bar-says-config-error">The menu bar says "Config error"</h3>
 <p>Your config file has a mistake in it, often a missing comma or quote.</p>
 <ol type="1">
 <li>Open the Tiles menu. The ⚠︎ line shows what went wrong.</li>
-<li>Choose <strong>Edit Config File…</strong>, fix that line and save. Tiles reloads the file as soon as you save.</li>
+<li>Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.</li>
 <li>To start over, use <strong>Settings → General → Restore All Defaults…</strong>.</li>
 </ol>
 <h3 id="a-shortcut-doesnt-work">A shortcut doesn't work</h3>
@@ -105,7 +113,7 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <ul>
 <li>Change the Tiles shortcut in <strong>Settings → Shortcuts</strong>, or in the <code>hotkeys</code> section of the config file.</li>
 <li>Or change or quit the other app.</li>
-<li>Shortcuts use key positions on a US keyboard layout.</li>
+<li>Shortcuts follow your keyboard: ⌃⌥Z is the key marked Z, on any layout.</li>
 </ul>
 <h3 id="updates">Updates</h3>
 <ul>

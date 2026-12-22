@@ -46,7 +46,8 @@ Tiles doesn't need screen recording. Launch at Login is optional.
 - Press **⌃⌥** + arrow keys to move focus between windows, and **⌃⌥⇧** + arrows to swap them.
 - Press **⌃⌥F** to float or tile the focused window.
 - Open **Open Tiles…** (⌘, from the menu) for the dashboard and settings. Turn on **Launch at login** in **General**.
-- Every setting is also in `~/.config/tiles/config.json`. Choose **Edit Config File…** in the menu to open it.
+- Unplug or plug in a monitor whenever you like. Tiles keeps a separate view for each set of screens and brings the right one back. See **Settings → Setups**.
+- Every setting is also in the file `~/.config/tiles/config.json`, if you prefer editing text.
 
 ## Common fixes
 
@@ -64,21 +65,28 @@ This often happens after you build Tiles from source or switch between install m
 
 - Windows in native full screen are left alone.
 - Tiles tiles the current Space only.
-- Stage Manager should be off.
+- Stage Manager should be off, and so should macOS's own window tiling (System Settings → Desktop & Dock → Windows). The dashboard tells you when either is on.
 - Check whether the window is floating: press **⌃⌥F**, or look at your app rules in **Settings → App Rules**.
 - Check that tiling is on: press **⌃⌥T**, or see **Tiling On** in the menu.
 - Press **⌃⌥R** to retile everything.
 
 ### Windows disappeared
 
-They are probably on another workspace. Press **⌃⌘1** to go back to workspace 1. The menu bar and dashboard show which workspaces hold windows. Turning tiling off or quitting Tiles always brings every window back.
+They are probably on another desktop. Press **⌃⌥1** to go back to desktop 1. The menu bar and dashboard show which desktops hold windows. Turning tiling off or quitting Tiles always brings every window back.
+
+### My windows came back in the wrong place
+
+- Press **⌃⌥Z** to undo, any time in the next two minutes.
+- Arrange them how you want, then press **⌃⌥S**. That view is now kept for these screens and always comes back exactly like that.
+- To go back to "however I last left it", change **Comes back** in **Settings → Setups**, or use the trash button there to start over.
+- Apps that were closed when you unplugged can't be put back until you open them.
 
 ### The menu bar says "Config error"
 
 Your config file has a mistake in it, often a missing comma or quote.
 
 1. Open the Tiles menu. The ⚠︎ line shows what went wrong.
-2. Choose **Edit Config File…**, fix that line and save. Tiles reloads the file as soon as you save.
+2. Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.
 3. To start over, use **Settings → General → Restore All Defaults…**.
 
 ### A shortcut doesn't work
@@ -87,7 +95,7 @@ If another app already uses a shortcut, the Tiles menu shows a line such as **�
 
 - Change the Tiles shortcut in **Settings → Shortcuts**, or in the `hotkeys` section of the config file.
 - Or change or quit the other app.
-- Shortcuts use key positions on a US keyboard layout.
+- Shortcuts follow your keyboard: ⌃⌥Z is the key marked Z, on any layout.
 
 ### Updates
 
