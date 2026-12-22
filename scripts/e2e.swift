@@ -129,10 +129,16 @@ func titleBar(_ w: Win) -> CGPoint { CGPoint(x: w.frame.minX + 90, y: w.frame.mi
 // Keep the person's own settings and put them back however the test ends.
 let configFile = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/tiles/config.json")
 let savedConfig = try? Data(contentsOf: configFile)
+let setupsFile = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Tiles/scenes.json")
+let savedSetups = try? Data(contentsOf: setupsFile)
 func finish(_ code: Int32) -> Never {
+    monitor?.terminate()
     if let savedConfig { try? savedConfig.write(to: configFile, options: .atomic) }
+    if let savedSetups { try? savedSetups.write(to: setupsFile, options: .atomic) }
     exit(code)
 }
+/// The pretend monitor from scripts/virtual-display.m, while it's "plugged in".
+var monitor: Process?
 
 // 0. Preflight: stop early with a clear reason instead of a page of FAILs.
 func shell(_ command: String) -> String {
@@ -391,12 +397,17 @@ check(frames().filter { parked($0.value) }.isEmpty, "every window is back on wor
 
 // 10. Option-drag a window onto another: they share a tile, with a badge. A plain drag unstacks.
 tiles("layout-columns")
-func holdOption(_ down: Bool) {
-    let e = CGEvent(keyboardEventSource: nil, virtualKey: 58, keyDown: down)
-    e?.flags = down ? .maskAlternate : []
-    e?.post(tap: .cghidEventTap)
-    usleep(80_000)
-    if !down { releaseModifiers() }
+func holdOption(_ down: Bool) { down ? hold([(58, .maskAlternate)]) : releaseModifiers() }
+/// Holds modifier keys down like a finger does: Tiles only listens to scrolling while ⌥ is held.
+func hold(_ keys: [(key: CGKeyCode, flag: CGEventFlags)]) {
+    var flags: CGEventFlags = []
+    for (key, flag) in keys {
+        flags.insert(flag)
+        let e = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true)
+        e?.flags = flags
+        e?.post(tap: .cghidEventTap)
+        usleep(80_000)
+    }
 }
 // Two windows in different single-window tiles (the last tile may already hold an overflow stack).
 let cols = windows().sorted { $0.frame.minX < $1.frame.minX }
@@ -495,6 +506,7 @@ func pan(_ amount: Int32) {
     let mid = CGPoint(x: screen.midX, y: screen.midY)
     CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: mid, mouseButton: .left)?.post(tap: .cghidEventTap)
     usleep(100_000)
+    hold([(59, .maskControl), (58, .maskAlternate)])
     for _ in 0..<12 {
         let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: amount, wheel3: 0)
         e?.flags = [.maskControl, .maskAlternate]
@@ -587,7 +599,7 @@ check(tilesWindows(width: 520, minHeight: 400).count == 1, "the welcome tour ope
 snapshot("tour-1")
 press(36, []); settle(0.6)
 snapshot("tour-2")
-for _ in 0..<5 { press(36, []); settle(0.4) }
+for _ in 0..<6 { press(36, []); settle(0.4) }
 check(tilesWindows(width: 520, minHeight: 400).isEmpty, "Return pages through the tour and Done closes it")
 
 // 17. The cheat sheet.
@@ -595,6 +607,67 @@ tiles("show-shortcuts")
 check(tilesWindows().contains { $0.width >= 420 }, "⌃⌥/ shows the cheat sheet")
 snapshot("cheat-sheet")
 tiles("show-shortcuts")
+
+// 18. A view you save is the one that comes back.
+func same(_ a: [Int: CGRect], _ b: [Int: CGRect]) -> Bool {
+    a.count == b.count && a.allSatisfy { id, f in
+        b[id].map { abs($0.minX - f.minX) <= 4 && abs($0.minY - f.minY) <= 4 && abs($0.width - f.width) <= 4 } ?? false
+    }
+}
+tiles("layout-columns")
+let kept = frames()
+tiles("save-scene")
+snapshot("setup-saved")
+tiles("layout-grid")
+tiles("swap-right")
+check(!same(kept, frames()), "the windows are somewhere else now")
+tiles("restore-scene")
+settle()
+check(same(kept, frames()), "restore-scene puts every window back as it was saved")
+
+// 19. Docking, with a pretend monitor. Unplug: the laptop view is back. Plug in: the desk view is.
+func plugIn() -> Bool {
+    let p = Process(), pipe = Pipe()
+    p.executableURL = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("virtual-display")
+    p.standardOutput = pipe
+    guard (try? p.run()) != nil else { return false }
+    monitor = p
+    settle(8)
+    return p.isRunning
+}
+func unplug() {
+    monitor?.terminate()
+    monitor?.waitUntilExit()
+    monitor = nil
+    settle(8)
+}
+func displayCount() -> Int {
+    let json = (try? JSONSerialization.jsonObject(with: Data(contentsOf: statusFile))) as? [String: Any]
+    return (json?["displays"] as? [Any])?.count ?? 0
+}
+let laptop = frames()
+if plugIn(), displayCount() == 2 {
+    snapshot("plugged-in")
+    tiles("focus-right")
+    tiles("move-to-next-display")
+    tiles("focus-left")
+    tiles("move-to-next-display")
+    settle(4)
+    let desk = frames()
+    snapshot("desk-view")
+    check(!same(laptop, desk), "windows moved over to the second monitor")
+    unplug()
+    snapshot("unplugged")
+    check(displayCount() == 1, "Tiles notices the monitor is gone")
+    check(same(laptop, frames()), "unplugging brings the laptop view back")
+    check(plugIn() && same(desk, frames()), "plugging in again brings the desk view back")
+    snapshot("plugged-in-again")
+    unplug()
+    check(same(laptop, frames()), "and the laptop view again after that")
+} else {
+    print("INFO docking not tested: this Mac won't make a pretend monitor (\(displayCount()) display)")
+    if monitor != nil { unplug() }
+}
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 finish(failures == 0 ? 0 : 1)

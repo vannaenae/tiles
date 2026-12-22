@@ -24,6 +24,7 @@ jobs:
       - name: Build and install
         run: |
           swiftc -O scripts/e2e.swift -o "$RUNNER_TEMP/tiles-e2e"
+          clang -fobjc-arc -framework AppKit -framework CoreGraphics scripts/virtual-display.m -o "$RUNNER_TEMP/virtual-display" || echo "no pretend monitor"
           ./scripts/build-app.sh
           cp -R dist/Tiles.app /Applications/
           defaults write io.github.vannaenae.tiles didShowTour -bool true   # the test opens the tour itself

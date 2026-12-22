@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the real-input test on your own Mac. Takes over the keyboard and mouse for ~3 minutes.
+# Runs the real-input test on your own Mac. Takes over the keyboard and mouse for ~4 minutes.
 # Needs: Tiles running and allowed in Accessibility, and Terminal allowed in Accessibility.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,4 +26,6 @@ cleanup() {
 }
 trap cleanup EXIT
 swiftc -O scripts/e2e.swift -o "$docs/tiles-e2e"
+# A pretend monitor for the plug-in and unplug tests. They're skipped if it can't be built.
+clang -fobjc-arc -framework AppKit -framework CoreGraphics scripts/virtual-display.m -o "$docs/virtual-display" 2>/dev/null || true
 "$docs/tiles-e2e"
