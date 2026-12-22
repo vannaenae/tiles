@@ -768,6 +768,7 @@ if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIden
     let kept = copies().subtracting(copiesBefore)
     check(kept.count == 1, "and keeps a copy of the old file (\(kept.count))")
     for name in kept { try? FileManager.default.removeItem(at: configFile.deletingLastPathComponent().appendingPathComponent(name)) }
+    if let savedConfig { try? savedConfig.write(to: configFile, options: .atomic) } // your own settings again
     press(13, .maskCommand) // ⌘W
 }
 

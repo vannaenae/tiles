@@ -97,7 +97,7 @@ Everything Tiles saves is on your Mac and under your control. The only personal 
 - **Turn off update checks:** Settings → General → Updates, or `"checkForUpdates": false` in the config file.
 - **Remove Accessibility access:** System Settings → Privacy & Security → Accessibility.
 - **Delete your data:** quit Tiles, delete `~/.config/tiles` and `~/Library/Application Support/Tiles`, and any settings files you exported. Then run `defaults delete io.github.vannaenae.tiles` in Terminal to clear its preferences.
-- **Remove Tiles completely:** see the uninstall steps on the [Support page](https://the-tiles.vercel.app/support.html#uninstall-tiles). If you used the install script, run `curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall`, then delete your data as above.
+- **Remove Tiles completely:** see the uninstall steps on the [Support page](https://the-tiles.vercel.app/support.html#uninstall-tiles). If you used the install script, run `curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall`, which also clears its preferences. Then delete the two folders above.
 
 Depending on where you live, you may have legal rights over your personal data, such as the right to complain to your local data protection authority. Those rights still apply.
 

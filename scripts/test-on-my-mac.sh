@@ -18,8 +18,11 @@ sleep 4
 
 mkdir -p out
 # Clean up after ourselves: close the test documents without saving, so TextEdit
-# doesn't reopen them next time, and delete them. (The test restores your Tiles settings itself.)
+# doesn't reopen them next time, and delete them. Your Tiles settings come back even if you stop halfway.
+settings="$HOME/.config/tiles/config.json"
+cp "$settings" "$docs/config.json" 2>/dev/null || true
 cleanup() {
+  if [ -f "$docs/config.json" ]; then cp "$docs/config.json" "$settings"; fi
   osascript -e 'tell application "TextEdit" to close (every document whose path contains "'"$docs"'") saving no' >/dev/null 2>&1 || true
   osascript -e 'tell application "TextEdit" to if (count of documents) is 0 then quit' >/dev/null 2>&1 || true
   rm -rf "$docs" "${TMPDIR:-/tmp}/rule-test.txt"

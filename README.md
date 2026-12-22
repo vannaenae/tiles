@@ -38,7 +38,7 @@ curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.s
 
 ### 0.11.1 · 22 December 2026
 
-- **Restore All Defaults always works**, even when your settings file has a mistake in it. So do applying a profile and importing settings. Your old file is kept next to the new one.
+- **Restore All Defaults always works**, even when your settings file has a mistake in it. So do applying a profile and importing settings. Tiles keeps a copy of the file with the mistake next to the new one.
 - **Updates tidy up after themselves.** Tiles no longer keeps GitHub's cookies or a network cache, and it deletes the downloaded copy the next time it opens. Anything older versions left behind goes too.
 - **Uninstalling removes more.** The Terminal command also clears the small preferences file macOS keeps for Tiles.
 
