@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Questions · Tiles</title>
-<meta name="description" content="Answers about Tiles: price, permissions, privacy, Snap mode, supported Macs and removal.">
+<meta name="description" content="Answers about Tiles: price, unplugging a monitor, permissions, privacy, Snap mode, supported Macs and removal.">
 <link rel="icon" href="img/icon.png">
 <meta property="og:title" content="Questions · Tiles">
-<meta property="og:description" content="Answers about Tiles: price, permissions, privacy, Snap mode, supported Macs and removal.">
+<meta property="og:description" content="Answers about Tiles: price, unplugging a monitor, permissions, privacy, Snap mode, supported Macs and removal.">
 <meta property="og:image" content="img/real-apps.jpg">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -15,8 +15,8 @@
 <div class="wrap">
   <nav>
     <a class="home" href="./"><img src="img/icon.png" alt=""><b>Tiles</b></a><span class="sp"></span>
-    <a class="hide" href="layouts.html">Layouts</a><a class="hide" href="features.html">Features</a><a class="hide" href="faq.html" aria-current="page">FAQ</a><a class="hide" href="support.html">Support</a>
-    <a href="https://github.com/vannaenae/tiles">GitHub</a>
+    <a href="how-it-works.html">How it works</a><a href="layouts.html">Layouts</a><a href="features.html">Features</a><a href="faq.html" aria-current="page">FAQ</a><a href="support.html">Support</a>
+    <a class="gh" href="https://github.com/vannaenae/tiles">GitHub</a>
   </nav>
 
   <div class="page">
@@ -27,10 +27,13 @@
   <section id="faq">
     <div class="faq">
       <details><summary>Is it really free?</summary><p>Yes. Tiles is free and open source under the MIT License. There is no paid tier.</p></details>
-      <details><summary>Why does it need Accessibility access?</summary><p>macOS only lets an app move other apps' windows with that permission. Tiles uses it to read window positions and app names and to move windows. It does not record your screen or read what's inside your windows.</p></details>
-      <details><summary>Does Tiles collect any data?</summary><p>No. There is no account and no analytics. The only network request is a daily check with GitHub for a new version, which you can switch off. See the <a href="privacy.html">privacy policy</a>.</p></details>
+      <details><summary>What happens when I unplug my monitor?</summary><p>Your tiled windows go back to your laptop view, the way you last left it. Plug the monitor in again and your desk view returns, on the right screens. Tiles keeps them apart, so changing one doesn't touch the other. In Snap mode, and for floating windows, macOS decides where they go. Press <kbd>⌃⌥Z</kbd> to undo, or <kbd>⌃⌥S</kbd> to keep a view exactly as it is. An app you've closed can't come back on its own, but when you open it again its window goes to its old place the next time that view returns.</p></details>
+      <details><summary>Why does it need Accessibility access?</summary><p>macOS only lets an app move other apps' windows with that permission. Tiles uses it to read where your windows are, which app each belongs to and its title, and to move them. It does not record your screen or read what's inside your windows.</p></details>
+      <details><summary>Does Tiles collect any data?</summary><p>No. There is no account and no analytics. Tiles only contacts GitHub, to check for new versions and download them. You can switch the automatic check off. See the <a href="privacy.html">privacy policy</a>.</p></details>
       <details><summary>I don't want everything tiled automatically.</summary><p>Choose Snap mode in Settings. Windows stay where you put them, and dragging one to a screen edge snaps it. You can also float a single window or a whole app.</p></details>
+      <details><summary>Does it work with Stage Manager or macOS's own tiling?</summary><p>Turn both off, or they will move the same windows. The Tiles dashboard tells you when either is on, or when a common window manager such as Rectangle or Magnet is running.</p></details>
       <details><summary>Which Macs does it run on?</summary><p>macOS 13 Ventura or later, on Apple silicon and Intel.</p></details>
+      <details><summary>Why does macOS warn me the first time I open the download?</summary><p>Tiles is signed by its developer but not notarized by Apple. On macOS 15 or later, open Tiles, close the warning, then go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>. On macOS 13 and 14, right-click Tiles and choose <b>Open</b>. Installing from Terminal or with Homebrew skips this.</p></details>
       <details><summary>How do I remove it?</summary><p>Quit Tiles and drag it from Applications to the Bin. Your windows go back to normal straight away.</p></details>
     </div>
   </section>
@@ -43,7 +46,7 @@
   </section>
 
   <footer>
-    <strong>Tiles <span data-version>v0.9.0</span></strong> · A SOULSPCE Collective product<br>
+    <strong>Tiles <span data-version>v0.11.0</span></strong> · A SOULSPCE Collective product<br>
     Free and open source under the MIT License · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
   </footer>
 </div>

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features · Tiles</title>
-<meta name="description" content="Everything Tiles does: layouts, desktops, mouse and keyboard control, docking, app rules and automation.">
+<meta name="description" content="Everything Tiles does: setups that come back when you plug in or unplug, layouts, desktops, tabs, mouse and keyboard control, app rules and automation.">
 <link rel="icon" href="img/icon.png">
 <meta property="og:title" content="Features · Tiles">
-<meta property="og:description" content="Everything Tiles does: layouts, desktops, mouse and keyboard control, docking, app rules and automation.">
+<meta property="og:description" content="Everything Tiles does: setups that come back when you plug in or unplug, layouts, desktops, tabs, mouse and keyboard control, app rules and automation.">
 <meta property="og:image" content="img/real-apps.jpg">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -15,52 +15,85 @@
 <div class="wrap">
   <nav>
     <a class="home" href="./"><img src="img/icon.png" alt=""><b>Tiles</b></a><span class="sp"></span>
-    <a class="hide" href="layouts.html">Layouts</a><a class="hide" href="features.html" aria-current="page">Features</a><a class="hide" href="faq.html">FAQ</a><a class="hide" href="support.html">Support</a>
-    <a href="https://github.com/vannaenae/tiles">GitHub</a>
+    <a href="how-it-works.html">How it works</a><a href="layouts.html">Layouts</a><a href="features.html" aria-current="page">Features</a><a href="faq.html">FAQ</a><a href="support.html">Support</a>
+    <a class="gh" href="https://github.com/vannaenae/tiles">GitHub</a>
   </nav>
 
   <div class="page">
     <h1>Features</h1>
-    <p class="lede">Everything Tiles does, from a 13″ laptop to a 49″ super-ultrawide.</p>
+    <p class="lede">Everything Tiles does, from a 13″ laptop to a 49″ super-ultrawide. New in 0.11: every set of screens keeps its own view.</p>
   </div>
 
   <section id="look" style="padding-top:24px">
-        <div class="slides">
-      <img class="wipe" loading="lazy" width="2000" height="1250" src="img/slide-layouts.webp" alt="11 layouts, one shortcut. Master and Stack, Columns, Grid, Scrolling and more; press Control, Option, Space to switch.">
-      <img class="wipe" loading="lazy" width="2000" height="1250" src="img/slide-keyboard.webp" alt="Keyboard first: shortcuts to focus a window, fill the screen and switch desktops, shown over four tiled windows.">
-      <img class="wipe" loading="lazy" width="2000" height="1250" src="img/slide-scrolling.webp" alt="Room for every window. The Scrolling layout lines windows up at their own width and slides to the one you focus.">
-      <img class="wipe" loading="lazy" width="2000" height="1250" src="img/slide-dock.webp" alt="Your desk, back when you dock. Tiles remembers each display setup and puts every window back when you plug in.">
-      <img class="wipe" loading="lazy" width="2000" height="1250" src="img/slide-themes.webp" alt="Make it yours: five accent colours, light and dark, and a dashboard that shows every display live.">
+    <div class="slides">
+      <div class="slide" id="setups" style="--s:#6D3FD6">
+        <h2>Your desk, back when you dock.</h2>
+        <p>Unplug, and your laptop view comes back. Plug in again, and your desk view does. Tiles remembers each set of screens on its own, so you never rebuild either one.</p>
+        <div class="pair">
+          <figure><img loading="lazy" width="1100" height="619" src="img/setup-desk-monitor.webp" alt="A monitor with Google in Safari and a Terminal window side by side."><figcaption>Plugged in: two windows on the monitor</figcaption></figure>
+          <figure><img loading="lazy" width="1100" height="619" src="img/setup-desk-laptop.webp" alt="The laptop at the same moment, with GitHub and Apple side by side in Safari."><figcaption>and two on the laptop</figcaption></figure>
+          <figure><img loading="lazy" width="1100" height="619" src="img/setup-laptop.webp" alt="The laptop after unplugging, with all four windows tiled and a message: Your windows are back where you left them. Press Control, Option, Z to undo."><figcaption>Unplugged: all four, the way you left them</figcaption></figure>
+          <figure><img loading="lazy" width="899" height="640" src="img/app-setups.webp" alt="The Setups page in Settings, showing the Laptop view and a switch to bring windows back when you plug in or unplug."><figcaption>Settings shows each view, by name</figcaption></figure>
+        </div>
+        <p>Happy with a view? Press <kbd>⌃⌥S</kbd> and it always comes back exactly like that. Not what you wanted? <kbd>⌃⌥Z</kbd> undoes the switch.</p>
+      </div>
+      <div class="slide" style="--s:#C2410C">
+        <h2>Ten layouts. One shortcut.</h2>
+        <p>Master &amp; Stack, Columns, Grid, Scrolling and more. Press <kbd>⌃⌥Space</kbd> to switch, or <a href="layouts.html">try them here</a>.</p>
+        <img loading="lazy" width="1556" height="876" src="img/screen-layouts.webp" alt="Safari and Terminal windows on a Mac in the Master and Stack layout: one large window on the left, three stacked on the right.">
+      </div>
+      <div class="slide" style="--s:#1D5FD0">
+        <h2>Keyboard first.</h2>
+        <p><kbd>⌃⌥</kbd> + arrows to move around, <kbd>⌃⌥M</kbd> to fill the screen, <kbd>⌃⌥1</kbd> to <kbd>⌃⌥9</kbd> for desktops.</p>
+        <img loading="lazy" width="1556" height="876" src="img/screen-keyboard.webp" alt="Four windows in a grid, with an outline around the one in use.">
+      </div>
+      <div class="slide" style="--s:#15803D">
+        <h2>Room for every window.</h2>
+        <p>The Scrolling layout lines windows up at their own width and slides to the one you focus.</p>
+        <img loading="lazy" width="1556" height="876" src="img/screen-scrolling.webp" alt="Two wide windows side by side in the Scrolling layout, with more waiting off the edge.">
+      </div>
+      <div class="slide" style="--s:#C8347A">
+        <h2>Make it yours.</h2>
+        <p>Five accent colours, light and dark, and a dashboard that shows every display live.</p>
+        <div class="pair">
+          <figure><img loading="lazy" width="899" height="640" src="img/app-dashboard-light.webp" alt="The Tiles dashboard in light mode with the orange accent."><figcaption>Light, orange</figcaption></figure>
+          <figure><img loading="lazy" width="899" height="640" src="img/app-dashboard-dark.webp" alt="The Tiles dashboard in dark mode with the purple accent."><figcaption>Dark, purple</figcaption></figure>
+        </div>
+      </div>
     </div>
   </section>
 
   <section id="features">
     <div class="grid">
+      <div class="card"><h3>Setups</h3><ul>
+        <li>A separate view for each set of screens: laptop, desk, anywhere else you plug in</li>
+        <li>Name them, and see each one in Settings</li>
+        <li>Keep a view exactly as it is with <kbd>⌃⌥S</kbd></li>
+        <li>Closed an app on the go? Open it again before you plug in and its window goes back to its place at the desk</li></ul></div>
       <div class="card"><h3>Layouts</h3><ul>
-        <li>11 layouts: Dwindle, Master &amp; Stack, Center Stage, Columns, Thirds, Rows, Grid, Monocle, Scrolling and more</li>
+        <li>Ten layouts: Dwindle, Master &amp; Stack, Wide Master, Centered Master, Columns, Thirds, Rows, Grid, Monocle and Scrolling</li>
         <li>A different layout for each display</li>
         <li>Ultrawide screens detected automatically, with a width cap so nothing stretches</li>
         <li>Scrolling: windows keep their width in a row you slide along</li></ul></div>
       <div class="card"><h3>Desktops</h3><ul>
-        <li>Up to nine workspaces per display</li>
+        <li>Up to nine desktops per display</li>
         <li>Name them and give each its own layout</li>
         <li><kbd>⌃⌥2</kbd> to switch, <kbd>⌃⌥⇧2</kbd> to send a window</li>
-        <li>No need to change any macOS security settings</li></ul></div>
+        <li>No need to turn off System Integrity Protection</li></ul></div>
+      <div class="card"><h3>Tabs and zoom</h3><ul>
+        <li>Hold ⌥ and drop one window onto another: they share a tile, with a tab for each, from any app</li>
+        <li><kbd>⌃⌥B</kbd> lays them side by side instead</li>
+        <li><kbd>⌃⌥O</kbd> zooms out to every window, <kbd>⌃⌥I</kbd> zooms back in</li>
+        <li>On a trackpad, hold ⌥ and pinch</li></ul></div>
       <div class="card"><h3>Mouse</h3><ul>
         <li>Drag one window onto another to swap them</li>
-        <li>Hold ⌥ while dropping to stack them in one tile</li>
-        <li>Drag the edge between windows and both resize</li>
+        <li>Drag the edge of the main window and the others make room</li>
         <li>Snap mode: edges and corners snap, with a preview</li></ul></div>
       <div class="card"><h3>Keyboard</h3><ul>
         <li>50+ shortcuts, every one remappable</li>
+        <li>They follow your keyboard, so the key marked Z is Z on any layout</li>
         <li>Window finder: <kbd>⌃⌥G</kbd>, type a few letters, Return</li>
-        <li>On-screen cheat sheet with <kbd>⌃⌥/</kbd></li>
-        <li>Focus: one window fills the screen, then goes back</li></ul></div>
-      <div class="card"><h3>Docking</h3><ul>
-        <li>Your arrangement is saved for each set of displays</li>
-        <li>Plug your monitor back in and it returns</li>
-        <li>One shortcut undoes a restore</li>
-        <li>Windows from an unplugged screen never go missing</li></ul></div>
+        <li>On-screen cheat sheet with <kbd>⌃⌥/</kbd></li></ul></div>
       <div class="card"><h3>App rules</h3><ul>
         <li>Send an app's windows to a chosen display</li>
         <li>Open an app in the main tile every time</li>
@@ -70,8 +103,11 @@
         <li>Five colour themes</li>
         <li>Optional focus outline and window animation</li>
         <li>English, Spanish, French and German</li></ul></div>
+      <div class="card"><h3>Tells you what's wrong</h3><ul>
+        <li>Warns you if Stage Manager, macOS tiling or a common window manager such as Rectangle is moving your windows too</li>
+        <li>Says which shortcuts macOS already uses</li>
+        <li>Tells you when the settings file has a mistake, and keeps your last good settings</li></ul></div>
       <div class="card"><h3>Settings that travel</h3><ul>
-        <li>A live dashboard of every display</li>
         <li>Named profiles, switched in one click</li>
         <li>Export and import between Macs</li>
         <li>Built-in updates, signed by the developer</li></ul></div>
@@ -106,7 +142,7 @@
   </section>
 
   <footer>
-    <strong>Tiles <span data-version>v0.9.0</span></strong> · A SOULSPCE Collective product<br>
+    <strong>Tiles <span data-version>v0.11.0</span></strong> · A SOULSPCE Collective product<br>
     Free and open source under the MIT License · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
   </footer>
 </div>

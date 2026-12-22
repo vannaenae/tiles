@@ -4,10 +4,10 @@ function copyCmd(b) { navigator.clipboard.writeText(document.getElementById('cmd
 // Scroll reveal, once per element. Without JS (or IntersectionObserver) everything is simply visible.
 if ('IntersectionObserver' in window) {
   document.documentElement.classList.add('js');
-  document.querySelectorAll('section h2, section .center, .card, table, details, .kinds, .cta .icon, .cta .btn').forEach(el => el.classList.add('reveal'));
+  document.querySelectorAll('section > h2, section .center, .slide, .card, table, details, .kinds, .cta .icon, .cta .btn').forEach(el => el.classList.add('reveal'));
   document.querySelectorAll('.grid, .faq').forEach(g => [...g.children].forEach((el, i) => el.style.setProperty('--i', i % 4)));
   const seen = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) { e.target.dataset.visible = ''; seen.unobserve(e.target); } }), { rootMargin: '0px 0px -80px 0px' });
-  document.querySelectorAll('.reveal, .wipe').forEach(el => seen.observe(el));
+  document.querySelectorAll('.reveal').forEach(el => seen.observe(el));
 }
 
 // Colour and light/dark picker in the nav. The choice is remembered on this device.

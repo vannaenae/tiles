@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tiles: free auto-tiling window manager for Mac</title>
-<meta name="description" content="Every window snaps into place the moment it opens. Layouts for every screen, scenes that come back when you dock. Free and open source.">
+<meta name="description" content="Every window snaps into place the moment it opens. Unplug and your laptop view comes back; plug in and your desk view does. Free and open source.">
 <link rel="icon" href="img/icon.png">
 <meta property="og:title" content="Tiles: free auto-tiling window manager for Mac">
-<meta property="og:description" content="Every window snaps into place the moment it opens. Layouts for every screen, scenes that come back when you dock. Free and open source.">
+<meta property="og:description" content="Every window snaps into place the moment it opens. Unplug and your laptop view comes back; plug in and your desk view does. Free and open source.">
 <meta property="og:image" content="img/real-apps.jpg">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -15,14 +15,14 @@
 <div class="wrap">
   <nav>
     <a class="home" href="./"><img src="img/icon.png" alt=""><b>Tiles</b></a><span class="sp"></span>
-    <a class="hide" href="layouts.html">Layouts</a><a class="hide" href="features.html">Features</a><a class="hide" href="faq.html">FAQ</a><a class="hide" href="support.html">Support</a>
-    <a href="https://github.com/vannaenae/tiles">GitHub</a>
+    <a href="how-it-works.html">How it works</a><a href="layouts.html">Layouts</a><a href="features.html">Features</a><a href="faq.html">FAQ</a><a href="support.html">Support</a>
+    <a class="gh" href="https://github.com/vannaenae/tiles">GitHub</a>
   </nav>
 
   <div class="hero">
     <img class="icon" src="img/icon.png" alt="Tiles icon">
     <h1>Every window,<br>in its place.</h1>
-    <p class="lede">Tiles is a free window manager for Mac. Windows arrange themselves the moment they open, every screen gets the right layout, and your desk setup comes back when you plug in.</p>
+    <p class="lede">Tiles is a free window manager for Mac. Windows arrange themselves the moment they open. Unplug and your laptop view comes back. Plug in and your desk view does.</p>
     <p><a class="btn" href="https://github.com/vannaenae/tiles/releases/latest/download/Tiles.zip">Download for Mac</a></p>
     <p class="sub" style="margin-bottom:10px">or install from Terminal:</p>
     <div class="install"><code id="cmd">curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash</code><button class="copy" onclick="copyCmd(this)">Copy</button></div>
@@ -39,17 +39,19 @@
   </section>
 
   <div class="strip" aria-hidden="true"><div>
-    <span>Dwindle</span><span>Master &amp; Stack</span><span>Wide Master</span><span>Center Stage</span><span>Columns</span><span>Thirds</span><span>Rows</span><span>Grid</span><span>Monocle</span><span>Scrolling</span><span>Snap</span>
-    <span>Dwindle</span><span>Master &amp; Stack</span><span>Wide Master</span><span>Center Stage</span><span>Columns</span><span>Thirds</span><span>Rows</span><span>Grid</span><span>Monocle</span><span>Scrolling</span><span>Snap</span>
+    <span>Dwindle</span><span>Master &amp; Stack</span><span>Wide Master</span><span>Centered Master</span><span>Columns</span><span>Thirds</span><span>Rows</span><span>Grid</span><span>Monocle</span><span>Scrolling</span>
+    <span>Dwindle</span><span>Master &amp; Stack</span><span>Wide Master</span><span>Centered Master</span><span>Columns</span><span>Thirds</span><span>Rows</span><span>Grid</span><span>Monocle</span><span>Scrolling</span>
   </div></div>
 
   <section id="why">
     <h2>A tidy desktop, without the effort</h2>
     <div class="grid why">
       <div class="card"><h3>Zero effort</h3><p>Open an app and it lands in the right place. Close one and the rest fill the gap. No dragging, no resizing.</p></div>
-      <div class="card"><h3>Easy to learn</h3><p>A welcome tour on first launch, every shortcut is <kbd>⌃⌥</kbd> plus one key, and <kbd>⌃⌥/</kbd> shows them all on screen.</p></div>
+      <div class="card"><h3>Unplug and go</h3><p>Tiles keeps a separate view for each set of screens and switches when you do. No windows to hunt for, nothing to press.</p></div>
+      <div class="card"><h3>Easy to learn</h3><p><a href="how-it-works.html">Six moves</a> cover it. Most shortcuts are <kbd>⌃⌥</kbd> plus one key, and <kbd>⌃⌥/</kbd> shows the everyday ones on screen.</p></div>
       <div class="card"><h3>Your way</h3><p>Automatic tiling, or Snap mode where windows stay put until you drag one to an edge. Switch any time.</p></div>
-      <div class="card"><h3>Private by design</h3><p>No account, no analytics, no screen recording. Tiles reads window positions and app names, and nothing leaves your Mac.</p></div>
+      <div class="card"><h3>Tabs from any app</h3><p>Hold <kbd>⌥</kbd> and drop one window onto another. They share a tile, with a tab for each.</p></div>
+      <div class="card"><h3>Private by design</h3><p>No account, no analytics, no screen recording. Tiles reads where your windows are, and nothing about them leaves your Mac.</p></div>
     </div>
     <p class="more"><a href="features.html">See everything Tiles does →</a></p>
   </section>
@@ -62,7 +64,7 @@
   </section>
 
   <footer>
-    <strong>Tiles <span data-version>v0.9.0</span></strong> · A SOULSPCE Collective product<br>
+    <strong>Tiles <span data-version>v0.11.0</span></strong> · A SOULSPCE Collective product<br>
     Free and open source under the MIT License · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
   </footer>
 </div>
