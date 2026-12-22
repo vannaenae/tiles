@@ -9,7 +9,8 @@ Tiles is a macOS tiling window manager: a Swift package with a pure core and an 
 - `Sources/Tiles/`: the app. `TilingManager` is the event loop, `AppDelegate` owns the menu bar and lifecycle.
 - `scripts/`: `build-app.sh` (makes `dist/Tiles.app`), `e2e.swift` (real keyboard and mouse test),
   `virtual-display.m` (a pretend monitor for it),
-  `tiles` (CLI), `localize.py` (translations).
+  `tiles` (CLI), `localize.py` (translations), `site-pages.py` (fills the website's terms, privacy and support
+  pages from the `.md` files; run it after editing one).
 - `STATE_MACHINES.md`: every state machine in the app. Read it before touching timers, flags or `Date`s.
 
 ## Check your work

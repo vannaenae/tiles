@@ -2,7 +2,7 @@
 
 # Tiles Privacy Policy
 
-**Effective 10 November 2026**
+**Effective 22 December 2026**
 
 Tiles is a free, open-source window manager for Mac. It is a SOULSPCE Collective product. This policy covers the Tiles app and the Tiles website at <https://the-tiles.vercel.app/>. In this policy, "we" and "us" means SOULSPCE Collective.
 
@@ -14,7 +14,7 @@ Tiles is a free, open-source window manager for Mac. It is a SOULSPCE Collective
 - There are no ads and no in-app purchases.
 - There is no analytics, no telemetry and no crash reporting.
 - Your settings stay on your Mac.
-- The only network traffic is the update check with GitHub, and you can turn it off.
+- The only network traffic is for updates from GitHub, and you can turn the automatic check off.
 - We never collect, sell or share your personal data.
 
 The rest of this page gives the details.
@@ -26,9 +26,11 @@ Tiles saves a few files on your Mac so it can remember your setup. They never le
 | File | What's in it |
 |---|---|
 | `~/.config/tiles/config.json` | Your settings, app rules and keyboard shortcuts. |
-| `~/.config/tiles/profiles/` | Settings snapshots that you choose to save as profiles. |
-| `~/Library/Application Support/Tiles/scenes.json` | Your layouts for each set of displays: display IDs and names, layout, split ratio, and app bundle identifiers such as `com.apple.Safari`. Never window titles. |
-| `~/Library/Application Support/Tiles/status.json` | What Tiles is doing right now: its current phase, your displays' names, their layouts and window counts. Tiles writes it while running and deletes it when it quits. |
+| `~/.config/tiles/config.broken-….json` | A copy of your own settings file, kept if it had a mistake in it and Tiles had to write a new one. |
+| `~/.config/tiles/profiles/` | Settings snapshots that you save as profiles, and one Tiles makes before you apply a profile or import settings. |
+| `~/Library/Application Support/Tiles/scenes.json` | Your setups, one for each set of screens: display IDs and names, the name you give the setup, when it was saved, whether you've kept it exactly as it is, each desktop's layout and split, and for each window its app's bundle identifier (such as `com.apple.Safari`), its desktop, its width and which window it shares a tile with. Never window titles, and never what's in a window. If this file can't be read, Tiles keeps a copy next to it as `scenes.unreadable.json`. |
+| `~/Library/Application Support/Tiles/status.json` | What Tiles is doing right now: its version and current phase, whether tiling is on, any update or settings problem, your displays' names, their layouts, desktops and window counts, and counts of the trackpad gestures it has noticed. Tiles writes it while running and deletes it when it quits. |
+| `~/Library/Preferences/io.github.vannaenae.tiles.plist` | Small things macOS keeps for every app, such as whether you've seen the welcome tour and which warnings you've hidden. |
 
 If you export your settings, the file goes wherever you choose to save it.
 
@@ -38,11 +40,13 @@ We can't see any of these files. You can open, edit or delete them at any time.
 
 **Accessibility.** Tiles uses the macOS Accessibility permission to read each window's position, size, app and title, and to move and resize windows. Tiles can't tile without it. You can turn it off at any time in **System Settings → Privacy & Security → Accessibility**.
 
-**Window titles.** Tiles reads window titles in memory only, to check app rules that use `titleContains` (for example, "float Finder windows whose title contains Copy") and to list windows when you search with the window finder. Titles are never stored and never sent anywhere.
+**Window titles.** Tiles reads window titles in memory only, to check app rules that use `titleContains` (for example, "float Finder windows whose title contains Copy"), to list windows when you search with the window finder, and to label the tabs when windows share a tile. Titles are never stored and never sent anywhere.
 
 **Keyboard shortcuts.** Tiles registers global keyboard shortcuts so its commands work in any app. Tiles is told only when you press one of its own shortcuts. It does not record what you type.
 
-**Mouse and trackpad.** Some features react to the pointer as you use it, such as focus follows mouse and scrolling with ⌃⌥ held in the Scrolling layout. Tiles handles these events as they happen and does not store or send them.
+**Mouse and trackpad.** Some features react to the pointer as you use it, such as dragging a window, focus follows mouse, pinching with ⌥ held, and scrolling with ⌃⌥ held in the Scrolling layout. Tiles handles these events as they happen and does not send them anywhere. It keeps only counts of trackpad gestures, in `status.json` above.
+
+**Other window managers.** To warn you when something else is moving windows too, Tiles checks whether Stage Manager or macOS's own window tiling is on, and whether one of a few well-known window managers is running. It doesn't store or send the answer.
 
 **Launch at Login (optional).** If you turn on Launch at Login, Tiles registers itself with macOS to open when you log in. You can turn it off in Tiles' settings or in **System Settings → General → Login Items**.
 
@@ -50,7 +54,7 @@ We can't see any of these files. You can open, edit or delete them at any time.
 
 The only network traffic Tiles makes is for updates.
 
-If **Check for updates automatically** is on, Tiles asks GitHub for the latest release once when it launches and then once a day. It contacts this address:
+If **Check for updates automatically** is on, Tiles asks GitHub for the latest release when it launches, once a day, and when you open **Settings → About**. If GitHub can't be reached, it tries again after 10 minutes. It also asks when you click **Check Now** or **Check for Updates**. It contacts this address:
 
 `https://api.github.com/repos/vannaenae/tiles/releases/latest`
 
@@ -70,7 +74,7 @@ These requests go to GitHub, Inc. Like any website, GitHub receives your IP addr
 
 ## The website
 
-The Tiles website is hosted on Vercel. Vercel may log visits, including your IP address, under the Vercel Privacy Policy. The site sets no cookies and has no analytics. To show the current version number, each page asks GitHub for the latest Tiles release, so GitHub also sees your IP address. Nothing else is loaded from other websites.
+The Tiles website is hosted on Vercel. Vercel may log visits, including your IP address, under the Vercel Privacy Policy. The site sets no cookies and has no analytics. If you pick a colour or dark mode on the site, your browser remembers that choice on your device and it isn't sent to us. To show the current version number, each page asks GitHub for the latest Tiles release, so GitHub also sees your IP address. Nothing else is loaded from other websites.
 
 ## Contacting us
 
@@ -84,7 +88,7 @@ Tiles is not directed at children. It collects no data from anyone, including ch
 
 ## Your rights and choices
 
-We hold no personal data about you, so there is nothing for us to access, correct, export or delete. Everything Tiles saves is on your Mac and under your control.
+Everything Tiles saves is on your Mac and under your control. The only personal data we could hold about you is in an email you've sent us. Write to us and we'll tell you what we have, correct it or delete it.
 
 - **Turn off update checks:** Settings → General → Updates, or `"checkForUpdates": false` in the config file.
 - **Remove Accessibility access:** System Settings → Privacy & Security → Accessibility.

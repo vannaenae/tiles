@@ -27,7 +27,12 @@ brew tap vannaenae/tiles https://github.com/vannaenae/tiles
 brew install --cask vannaenae/tiles/tiles
 ```
 
-**Download.** Get the zip from [Releases](https://github.com/vannaenae/tiles/releases), unzip it and drag `Tiles.app` to Applications. The first time, right-click `Tiles.app`, choose **Open**, then **Open** again. If macOS still refuses, run:
+**Download.** Get the zip from [Releases](https://github.com/vannaenae/tiles/releases), unzip it and drag `Tiles.app` to Applications. Tiles is signed by its developer but not notarized by Apple, so macOS asks you to confirm the first time:
+
+- **macOS 15 or later:** open Tiles and close the warning. Then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **macOS 13 and 14:** right-click `Tiles.app`, choose **Open**, then **Open** again.
+
+The Terminal and Homebrew installs skip this step. If macOS still refuses, run:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Tiles.app
@@ -101,9 +106,9 @@ If another app already uses a shortcut, the Tiles menu shows a line such as **�
 
 ### Updates
 
-- Tiles checks GitHub once a day and shows **Update to Tiles x.y.z…** in the menu when there's a new version.
-- To check now, go to **Settings → General → Updates** and click **Check Now**, then **Install**.
-- Tiles only installs updates signed by the Tiles developer. If a download isn't, Tiles won't install it.
+- Tiles checks GitHub once a day and shows **Install Tiles x.y.z and Reopen** in the menu when there's a new version.
+- To check now, go to **Settings → General → Updates** and click **Check Now**, then **Install Tiles x.y.z**.
+- Tiles only installs updates signed by the Tiles developer. If a download isn't, Tiles won't install it. If the new version can't be put in place, the old one goes back.
 - You can also update by running the Terminal install line again, or with `brew upgrade --cask --greedy tiles`.
 - To turn off automatic checks, switch off **Check for updates automatically** in the same place.
 
@@ -117,7 +122,7 @@ The `tiles` command shows what Tiles is doing, as JSON. The install script and H
 tiles status
 ```
 
-It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, workspace and window count, and a plain-language `problem` if something is wrong. Check it before deciding Tiles is broken.
+It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, desktop and window count, and a plain-language `problem` if something is wrong. Check it before deciding Tiles is broken.
 
 ## Report a bug
 

@@ -93,7 +93,7 @@ Update with `brew upgrade --cask --greedy tiles`.
 
 **Download:** grab `Tiles-x.y.z.zip` from [Releases](https://github.com/vannaenae/tiles/releases), unzip, drag `Tiles.app` to Applications.
 
-First launch only: right-click `Tiles.app` → **Open** → **Open** (releases are signed but not notarized). If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/Tiles.app`.
+First launch only (releases are signed but not notarized): on macOS 15 or later, open Tiles, close the warning, then click **Open Anyway** in System Settings → Privacy & Security. On macOS 13 and 14, right-click `Tiles.app` → **Open** → **Open**. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/Tiles.app`.
 
 **Build from source** (Xcode 15+ or the Swift 5.9+ toolchain):
 

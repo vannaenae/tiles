@@ -33,7 +33,7 @@ jobs:
         run: swift test
 
       # Signs with the Developer ID certificate when it exists, so macOS keeps the
-      # Accessibility permission across updates. Not notarized: first launch is right-click → Open.
+      # Accessibility permission across updates. Not notarized: the first launch by hand needs "Open Anyway".
       - name: Import Developer ID certificate
         if: ${{ env.HAS_CERTIFICATE == 'true' }}
         env:
@@ -87,7 +87,8 @@ jobs:
             ## Install by hand
             1. Download **Tiles-*.zip** below and unzip it.
             2. Drag **Tiles.app** into Applications.
-            3. First launch only: right-click Tiles.app → **Open** → **Open**.
+            3. First launch only: open Tiles, close the warning, then click **Open Anyway** in
+               System Settings → Privacy & Security. (macOS 13 and 14: right-click Tiles.app → **Open** → **Open**.)
                If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/Tiles.app` in Terminal.
             4. Allow Tiles in System Settings → Privacy & Security → Accessibility.
 
