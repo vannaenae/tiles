@@ -28,25 +28,29 @@ Tiles saves a few files on your Mac so it can remember your setup. They never le
 | `~/.config/tiles/config.json` | Your settings, app rules and keyboard shortcuts. |
 | `~/.config/tiles/config.broken-….json` | A copy of your own settings file, kept if it had a mistake in it and Tiles had to write a new one. |
 | `~/.config/tiles/profiles/` | Settings snapshots that you save as profiles, and one Tiles makes before you apply a profile or import settings. |
-| `~/Library/Application Support/Tiles/scenes.json` | Your setups, one for each set of screens: display IDs and names, the name you give the setup, when it was saved, whether you've kept it exactly as it is, each desktop's layout and split, and for each window its app's bundle identifier (such as `com.apple.Safari`), its desktop, its width and which window it shares a tile with. Never window titles, and never what's in a window. If this file can't be read, Tiles keeps a copy next to it as `scenes.unreadable.json`. |
-| `~/Library/Application Support/Tiles/status.json` | What Tiles is doing right now: its version and current phase, whether tiling is on, any update or settings problem, your displays' names, their layouts, desktops and window counts, and counts of the trackpad gestures it has noticed. Tiles writes it while running and deletes it when it quits. |
+| `~/Library/Application Support/Tiles/scenes.json` | Your setups, one for each set of screens: display IDs and names, the name you give the setup, when it was saved, whether you've kept it exactly as it is, which display is the Mac's own, the desktop each display was showing, its layouts and how its space is split, and for each window its app's bundle identifier (such as `com.apple.Safari`), its desktop, its width and which window it shares a tile with. Never window titles, and never what's in a window. If this file can't be read, Tiles keeps a copy next to it as `scenes.unreadable.json`. |
+| `~/Library/Application Support/Tiles/status.json` | What Tiles is doing right now: its version, process number, mode and current phase, whether tiling is on, any update or settings problem, your displays' names, their layouts, desktops and window counts, and counts of the trackpad gestures it has noticed. Tiles writes it while running and deletes it when it quits. |
 | `~/Library/Preferences/io.github.vannaenae.tiles.plist` | Small things macOS keeps for every app, such as whether you've seen the welcome tour and which warnings you've hidden. |
 
 If you export your settings, the file goes wherever you choose to save it.
+
+macOS also keeps a few things of its own for Tiles, as it does for any app: a network cache and cookies from GitHub (see [Network](#network-update-checks)), a temporary copy of an update you installed, and a line in the system log if your settings file or Launch at Login has a problem.
 
 We can't see any of these files. You can open, edit or delete them at any time.
 
 ## Permissions and why Tiles needs them
 
-**Accessibility.** Tiles uses the macOS Accessibility permission to read each window's position, size, app and title, and to move and resize windows. Tiles can't tile without it. You can turn it off at any time in **System Settings → Privacy & Security → Accessibility**.
+**Accessibility.** Tiles uses the macOS Accessibility permission to read each window's position, size, app and title, what kind of window it is and whether it's minimised, full screen or in front, and to move and resize windows. Tiles can't tile without it. You can turn it off at any time in **System Settings → Privacy & Security → Accessibility**.
 
 **Window titles.** Tiles reads window titles in memory only, to check app rules that use `titleContains` (for example, "float Finder windows whose title contains Copy"), to list windows when you search with the window finder, and to label the tabs when windows share a tile. Titles are never stored and never sent anywhere.
 
-**Keyboard shortcuts.** Tiles registers global keyboard shortcuts so its commands work in any app. Tiles is told only when you press one of its own shortcuts. It does not record what you type.
+**Keyboard shortcuts.** Tiles registers global keyboard shortcuts so its commands work in any app. macOS tells Tiles when you press one of its own shortcuts, and when a modifier key such as ⌃, ⌥, ⇧ or ⌘ goes down or up, so it knows when you're holding ⌥ to pinch or scroll. It is never told which letters you type, and it records none of this.
 
-**Mouse and trackpad.** Some features react to the pointer as you use it, such as dragging a window, focus follows mouse, pinching with ⌥ held, and scrolling with ⌃⌥ held in the Scrolling layout. Tiles handles these events as they happen and does not send them anywhere. It keeps only counts of trackpad gestures, in `status.json` above.
+**Mouse and trackpad.** Some features react to the pointer as you use it, such as dragging a window, focus follows mouse, pinching with ⌥ held, and scrolling with ⌃⌥ held in the Scrolling layout. Tiles handles these events as they happen and does not send them anywhere. macOS also tells Tiles about pinches made without ⌥. Tiles counts them and does nothing else with them. It keeps only counts of trackpad gestures, in `status.json` above.
 
-**Other window managers.** To warn you when something else is moving windows too, Tiles checks whether Stage Manager or macOS's own window tiling is on, and whether one of a few well-known window managers is running. It doesn't store or send the answer.
+**Apps and screens.** Tiles notices when apps open and quit, when displays come and go, and when the screen locks or sleeps, so it knows when to arrange windows and when to hold still. It doesn't keep a log of this or send it anywhere.
+
+**Other window managers.** To warn you when something else is moving windows too, Tiles checks whether Stage Manager or macOS's own window tiling is on, and whether one of a few well-known window managers is running. It never sends the answer, and stores it only if you click **Hide** on a warning, so it can remember not to show that one again.
 
 **Launch at Login (optional).** If you turn on Launch at Login, Tiles registers itself with macOS to open when you log in. You can turn it off in Tiles' settings or in **System Settings → General → Login Items**.
 
@@ -54,7 +58,7 @@ We can't see any of these files. You can open, edit or delete them at any time.
 
 The only network traffic Tiles makes is for updates.
 
-If **Check for updates automatically** is on, Tiles asks GitHub for the latest release when it launches, once a day, and when you open **Settings → About**. If GitHub can't be reached, it tries again after 10 minutes. It also asks when you click **Check Now** or **Check for Updates**. It contacts this address:
+If **Check for updates automatically** is on, Tiles asks GitHub for the latest release when it launches, when you switch this on, once a day, and when you open **Settings → About**. If GitHub can't be reached, it tries again every 10 minutes until it can. It also asks when you click **Check Now** or **Check for Updates**. It contacts this address:
 
 `https://api.github.com/repos/vannaenae/tiles/releases/latest`
 
@@ -64,7 +68,7 @@ When you click **Install**, Tiles downloads the new version from:
 
 Before installing, Tiles checks that the download is signed by the Tiles developer (team ID GQ638955FB). If it isn't, Tiles doesn't install it.
 
-These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). Tiles sends no identifiers, no settings and nothing about your windows.
+These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). Tiles adds no identifiers, no settings and nothing about your windows. When you install an update from inside Tiles, GitHub may set its own cookies, which can include an ID that GitHub made up. macOS keeps them for Tiles and may send them back to GitHub with later checks. Tiles doesn't read or use them.
 
 **Turn it off:** in Tiles, go to **Settings → General → Updates** and switch off **Check for updates automatically**. Or set `"checkForUpdates": false` in `~/.config/tiles/config.json`. Update checks are on by default.
 
@@ -92,8 +96,8 @@ Everything Tiles saves is on your Mac and under your control. The only personal 
 
 - **Turn off update checks:** Settings → General → Updates, or `"checkForUpdates": false` in the config file.
 - **Remove Accessibility access:** System Settings → Privacy & Security → Accessibility.
-- **Delete your data:** delete `~/.config/tiles` and `~/Library/Application Support/Tiles`, and any settings files you exported.
-- **Remove Tiles completely:** see the uninstall steps on the [Support page](https://the-tiles.vercel.app/support.html#uninstall-tiles). If you used the install script, run `curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall`, then delete the two folders above.
+- **Delete your data:** quit Tiles, delete `~/.config/tiles` and `~/Library/Application Support/Tiles`, and any settings files you exported. Then run `defaults delete io.github.vannaenae.tiles` in Terminal to clear its preferences.
+- **Remove Tiles completely:** see the uninstall steps on the [Support page](https://the-tiles.vercel.app/support.html#uninstall-tiles). If you used the install script, run `curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall`, then delete your data as above.
 
 Depending on where you live, you may have legal rights over your personal data, such as the right to complain to your local data protection authority. Those rights still apply.
 
@@ -123,4 +127,4 @@ For the Mac App Store listing ("App Privacy" in App Store Connect):
 Notes for whoever fills in the form:
 
 - Everything Tiles saves stays on the Mac. Apple counts data handled only on the device as not collected.
-- The update check sends no identifiers and stores nothing about the user. If the App Store build leaves out the built-in updater, because the App Store delivers updates, then the App Store copy makes no network requests at all.
+- The update check adds no identifiers of its own. GitHub may set cookies when an update is downloaded. If the App Store build leaves out the built-in updater, because the App Store delivers updates, then the App Store copy makes no network requests at all.

@@ -101,21 +101,21 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <p>They are probably on another desktop. Press <strong>⌃⌥1</strong> to go back to desktop 1. The menu bar and dashboard show which desktops hold windows. Turning tiling off or quitting Tiles always brings every window back.</p>
 <h3 id="my-windows-came-back-in-the-wrong-place">My windows came back in the wrong place</h3>
 <ul>
-<li>Press <strong>⌃⌥Z</strong> to undo, any time in the next two minutes.</li>
+<li>Press <strong>⌃⌥Z</strong> to undo, within two minutes and before you move anything else.</li>
 <li>Arrange them how you want, then press <strong>⌃⌥S</strong>. That view is now kept for these screens and always comes back exactly like that.</li>
-<li>To go back to "however I last left it", change <strong>Comes back</strong> in <strong>Settings → Setups</strong>, or use the trash button there to start over.</li>
-<li>An app that's closed can't be put back. When you open it again, its window goes to its old place the next time this view comes back.</li>
+<li>To go back to <strong>The way I last left it</strong>, change <strong>Comes back</strong> in <strong>Settings → Setups</strong>. The trash button there forgets a setup for screens that aren't connected right now.</li>
+<li>An app that's closed can't be put back. If you kept this view with <strong>⌃⌥S</strong>, its window goes to its old place the next time the view comes back. Otherwise put it where you want it, and Tiles remembers that.</li>
 </ul>
 <h3 id="the-menu-bar-says-config-error">The menu bar says "Config error"</h3>
 <p>Your config file has a mistake in it, often a missing comma or quote.</p>
 <ol type="1">
 <li>Open the Tiles menu. The ⚠︎ line shows what went wrong.</li>
 <li>Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.</li>
-<li>To start over, use <strong>Settings → General → Restore All Defaults…</strong>.</li>
+<li>To start over, delete <code>~/.config/tiles/config.json</code> and choose <strong>Restart Tiles</strong> from the Tiles menu.</li>
 </ol>
 <p>If you change a setting in the app while the file still has the mistake, Tiles writes a working file and keeps yours beside it, as <code>config.broken-….json</code> in <code>~/.config/tiles</code>.</p>
 <h3 id="a-shortcut-doesnt-work">A shortcut doesn't work</h3>
-<p>If another app already uses a shortcut, the Tiles menu shows a line such as <strong>⚠︎ ⌃⌥X is taken by another app</strong>.</p>
+<p>If macOS already uses a shortcut, the Tiles menu shows a line such as <strong>⚠︎ ⌃⌥X is used by macOS</strong>. Tiles can't always tell when another app uses the same one.</p>
 <ul>
 <li>Change the Tiles shortcut in <strong>Settings → Shortcuts</strong>, or in the <code>hotkeys</code> section of the config file.</li>
 <li>Or change or quit the other app.</li>
@@ -133,6 +133,8 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <h2 id="is-tiles-working">Is Tiles working?</h2>
 <p>The <code>tiles</code> command shows what Tiles is doing, as JSON. The install script and Homebrew add it for you.</p>
 <pre class="bash"><code>tiles status</code></pre>
+<p>If Terminal says the command isn't found, use the copy inside the app:</p>
+<pre class="bash"><code>/Applications/Tiles.app/Contents/Resources/tiles status</code></pre>
 <p>It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, desktop and window count, and a plain-language <code>problem</code> if something is wrong. Check it before deciding Tiles is broken.</p>
 <h2 id="report-a-bug">Report a bug</h2>
 <p>Open an issue at <a href="https://github.com/vannaenae/tiles/issues">https://github.com/vannaenae/tiles/issues</a> and include:</p>
@@ -155,6 +157,8 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <pre class="bash"><code>brew uninstall --zap --cask tiles</code></pre>
 <p><code>--zap</code> also removes your settings folders.</p>
 <p><strong>If you installed by hand:</strong> quit Tiles, drag <code>Tiles.app</code> from Applications to the Trash (Bin), then delete <code>~/.config/tiles</code> and <code>~/Library/Application Support/Tiles</code>.</p>
+<p>To clear the last of its preferences too, whichever way you installed it:</p>
+<pre class="bash"><code>defaults delete io.github.vannaenae.tiles</code></pre>
 <p>Finally, you can remove Tiles from <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</p>
 <h2 id="more">More</h2>
 <ul>

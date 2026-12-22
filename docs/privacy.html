@@ -82,11 +82,11 @@ footer { padding:72px 0 48px; text-align:center; color:var(--sec); font-size:14p
 </tr>
 <tr class="even">
 <td><code>~/Library/Application Support/Tiles/scenes.json</code></td>
-<td>Your setups, one for each set of screens: display IDs and names, the name you give the setup, when it was saved, whether you've kept it exactly as it is, each desktop's layout and split, and for each window its app's bundle identifier (such as <code>com.apple.Safari</code>), its desktop, its width and which window it shares a tile with. Never window titles, and never what's in a window. If this file can't be read, Tiles keeps a copy next to it as <code>scenes.unreadable.json</code>.</td>
+<td>Your setups, one for each set of screens: display IDs and names, the name you give the setup, when it was saved, whether you've kept it exactly as it is, which display is the Mac's own, the desktop each display was showing, its layouts and how its space is split, and for each window its app's bundle identifier (such as <code>com.apple.Safari</code>), its desktop, its width and which window it shares a tile with. Never window titles, and never what's in a window. If this file can't be read, Tiles keeps a copy next to it as <code>scenes.unreadable.json</code>.</td>
 </tr>
 <tr class="odd">
 <td><code>~/Library/Application Support/Tiles/status.json</code></td>
-<td>What Tiles is doing right now: its version and current phase, whether tiling is on, any update or settings problem, your displays' names, their layouts, desktops and window counts, and counts of the trackpad gestures it has noticed. Tiles writes it while running and deletes it when it quits.</td>
+<td>What Tiles is doing right now: its version, process number, mode and current phase, whether tiling is on, any update or settings problem, your displays' names, their layouts, desktops and window counts, and counts of the trackpad gestures it has noticed. Tiles writes it while running and deletes it when it quits.</td>
 </tr>
 <tr class="even">
 <td><code>~/Library/Preferences/io.github.vannaenae.tiles.plist</code></td>
@@ -95,22 +95,24 @@ footer { padding:72px 0 48px; text-align:center; color:var(--sec); font-size:14p
 </tbody>
 </table>
 <p>If you export your settings, the file goes wherever you choose to save it.</p>
+<p>macOS also keeps a few things of its own for Tiles, as it does for any app: a network cache and cookies from GitHub (see <a href="#network-update-checks">Network</a>), a temporary copy of an update you installed, and a line in the system log if your settings file or Launch at Login has a problem.</p>
 <p>We can't see any of these files. You can open, edit or delete them at any time.</p>
 <h2 id="permissions-and-why-tiles-needs-them">Permissions and why Tiles needs them</h2>
-<p><strong>Accessibility.</strong> Tiles uses the macOS Accessibility permission to read each window's position, size, app and title, and to move and resize windows. Tiles can't tile without it. You can turn it off at any time in <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</p>
+<p><strong>Accessibility.</strong> Tiles uses the macOS Accessibility permission to read each window's position, size, app and title, what kind of window it is and whether it's minimised, full screen or in front, and to move and resize windows. Tiles can't tile without it. You can turn it off at any time in <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</p>
 <p><strong>Window titles.</strong> Tiles reads window titles in memory only, to check app rules that use <code>titleContains</code> (for example, "float Finder windows whose title contains Copy"), to list windows when you search with the window finder, and to label the tabs when windows share a tile. Titles are never stored and never sent anywhere.</p>
-<p><strong>Keyboard shortcuts.</strong> Tiles registers global keyboard shortcuts so its commands work in any app. Tiles is told only when you press one of its own shortcuts. It does not record what you type.</p>
-<p><strong>Mouse and trackpad.</strong> Some features react to the pointer as you use it, such as dragging a window, focus follows mouse, pinching with ⌥ held, and scrolling with ⌃⌥ held in the Scrolling layout. Tiles handles these events as they happen and does not send them anywhere. It keeps only counts of trackpad gestures, in <code>status.json</code> above.</p>
-<p><strong>Other window managers.</strong> To warn you when something else is moving windows too, Tiles checks whether Stage Manager or macOS's own window tiling is on, and whether one of a few well-known window managers is running. It doesn't store or send the answer.</p>
+<p><strong>Keyboard shortcuts.</strong> Tiles registers global keyboard shortcuts so its commands work in any app. macOS tells Tiles when you press one of its own shortcuts, and when a modifier key such as ⌃, ⌥, ⇧ or ⌘ goes down or up, so it knows when you're holding ⌥ to pinch or scroll. It is never told which letters you type, and it records none of this.</p>
+<p><strong>Mouse and trackpad.</strong> Some features react to the pointer as you use it, such as dragging a window, focus follows mouse, pinching with ⌥ held, and scrolling with ⌃⌥ held in the Scrolling layout. Tiles handles these events as they happen and does not send them anywhere. macOS also tells Tiles about pinches made without ⌥. Tiles counts them and does nothing else with them. It keeps only counts of trackpad gestures, in <code>status.json</code> above.</p>
+<p><strong>Apps and screens.</strong> Tiles notices when apps open and quit, when displays come and go, and when the screen locks or sleeps, so it knows when to arrange windows and when to hold still. It doesn't keep a log of this or send it anywhere.</p>
+<p><strong>Other window managers.</strong> To warn you when something else is moving windows too, Tiles checks whether Stage Manager or macOS's own window tiling is on, and whether one of a few well-known window managers is running. It never sends the answer, and stores it only if you click <strong>Hide</strong> on a warning, so it can remember not to show that one again.</p>
 <p><strong>Launch at Login (optional).</strong> If you turn on Launch at Login, Tiles registers itself with macOS to open when you log in. You can turn it off in Tiles' settings or in <strong>System Settings → General → Login Items</strong>.</p>
 <h2 id="network-update-checks">Network: update checks</h2>
 <p>The only network traffic Tiles makes is for updates.</p>
-<p>If <strong>Check for updates automatically</strong> is on, Tiles asks GitHub for the latest release when it launches, once a day, and when you open <strong>Settings → About</strong>. If GitHub can't be reached, it tries again after 10 minutes. It also asks when you click <strong>Check Now</strong> or <strong>Check for Updates</strong>. It contacts this address:</p>
+<p>If <strong>Check for updates automatically</strong> is on, Tiles asks GitHub for the latest release when it launches, when you switch this on, once a day, and when you open <strong>Settings → About</strong>. If GitHub can't be reached, it tries again every 10 minutes until it can. It also asks when you click <strong>Check Now</strong> or <strong>Check for Updates</strong>. It contacts this address:</p>
 <p><code>https://api.github.com/repos/vannaenae/tiles/releases/latest</code></p>
 <p>When you click <strong>Install</strong>, Tiles downloads the new version from:</p>
 <p><code>https://github.com/vannaenae/tiles/releases/download/v&lt;version&gt;/Tiles.zip</code></p>
 <p>Before installing, Tiles checks that the download is signed by the Tiles developer (team ID GQ638955FB). If it isn't, Tiles doesn't install it.</p>
-<p>These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. Tiles sends no identifiers, no settings and nothing about your windows.</p>
+<p>These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. Tiles adds no identifiers, no settings and nothing about your windows. When you install an update from inside Tiles, GitHub may set its own cookies, which can include an ID that GitHub made up. macOS keeps them for Tiles and may send them back to GitHub with later checks. Tiles doesn't read or use them.</p>
 <p><strong>Turn it off:</strong> in Tiles, go to <strong>Settings → General → Updates</strong> and switch off <strong>Check for updates automatically</strong>. Or set <code>"checkForUpdates": false</code> in <code>~/.config/tiles/config.json</code>. Update checks are on by default.</p>
 <p><strong>Installing Tiles.</strong> The install script and the Homebrew cask download Tiles from GitHub too, so GitHub handles those requests in the same way. Homebrew is a separate project with its own privacy policy.</p>
 <p><strong>Mac App Store.</strong> If you get Tiles from the Mac App Store, Apple handles the download under Apple's own privacy policy. Apple may give developers aggregated download figures that don't identify you.</p>
@@ -126,8 +128,8 @@ footer { padding:72px 0 48px; text-align:center; color:var(--sec); font-size:14p
 <ul>
 <li><strong>Turn off update checks:</strong> Settings → General → Updates, or <code>"checkForUpdates": false</code> in the config file.</li>
 <li><strong>Remove Accessibility access:</strong> System Settings → Privacy &amp; Security → Accessibility.</li>
-<li><strong>Delete your data:</strong> delete <code>~/.config/tiles</code> and <code>~/Library/Application Support/Tiles</code>, and any settings files you exported.</li>
-<li><strong>Remove Tiles completely:</strong> see the uninstall steps on the <a href="support.html#uninstall-tiles">Support page</a>. If you used the install script, run <code>curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall</code>, then delete the two folders above.</li>
+<li><strong>Delete your data:</strong> quit Tiles, delete <code>~/.config/tiles</code> and <code>~/Library/Application Support/Tiles</code>, and any settings files you exported. Then run <code>defaults delete io.github.vannaenae.tiles</code> in Terminal to clear its preferences.</li>
+<li><strong>Remove Tiles completely:</strong> see the uninstall steps on the <a href="support.html#uninstall-tiles">Support page</a>. If you used the install script, run <code>curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall</code>, then delete your data as above.</li>
 </ul>
 <p>Depending on where you live, you may have legal rights over your personal data, such as the right to complain to your local data protection authority. Those rights still apply.</p>
 <h2 id="changes-to-this-policy">Changes to this policy</h2>

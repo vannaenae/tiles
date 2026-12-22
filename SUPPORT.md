@@ -81,10 +81,10 @@ They are probably on another desktop. Press **⌃⌥1** to go back to desktop 1.
 
 ### My windows came back in the wrong place
 
-- Press **⌃⌥Z** to undo, any time in the next two minutes.
+- Press **⌃⌥Z** to undo, within two minutes and before you move anything else.
 - Arrange them how you want, then press **⌃⌥S**. That view is now kept for these screens and always comes back exactly like that.
-- To go back to "however I last left it", change **Comes back** in **Settings → Setups**, or use the trash button there to start over.
-- An app that's closed can't be put back. When you open it again, its window goes to its old place the next time this view comes back.
+- To go back to **The way I last left it**, change **Comes back** in **Settings → Setups**. The trash button there forgets a setup for screens that aren't connected right now.
+- An app that's closed can't be put back. If you kept this view with **⌃⌥S**, its window goes to its old place the next time the view comes back. Otherwise put it where you want it, and Tiles remembers that.
 
 ### The menu bar says "Config error"
 
@@ -92,13 +92,13 @@ Your config file has a mistake in it, often a missing comma or quote.
 
 1. Open the Tiles menu. The ⚠︎ line shows what went wrong.
 2. Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.
-3. To start over, use **Settings → General → Restore All Defaults…**.
+3. To start over, delete `~/.config/tiles/config.json` and choose **Restart Tiles** from the Tiles menu.
 
 If you change a setting in the app while the file still has the mistake, Tiles writes a working file and keeps yours beside it, as `config.broken-….json` in `~/.config/tiles`.
 
 ### A shortcut doesn't work
 
-If another app already uses a shortcut, the Tiles menu shows a line such as **⚠︎ ⌃⌥X is taken by another app**.
+If macOS already uses a shortcut, the Tiles menu shows a line such as **⚠︎ ⌃⌥X is used by macOS**. Tiles can't always tell when another app uses the same one.
 
 - Change the Tiles shortcut in **Settings → Shortcuts**, or in the `hotkeys` section of the config file.
 - Or change or quit the other app.
@@ -120,6 +120,12 @@ The `tiles` command shows what Tiles is doing, as JSON. The install script and H
 
 ```bash
 tiles status
+```
+
+If Terminal says the command isn't found, use the copy inside the app:
+
+```bash
+/Applications/Tiles.app/Contents/Resources/tiles status
 ```
 
 It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, desktop and window count, and a plain-language `problem` if something is wrong. Check it before deciding Tiles is broken.
@@ -162,6 +168,12 @@ brew uninstall --zap --cask tiles
 `--zap` also removes your settings folders.
 
 **If you installed by hand:** quit Tiles, drag `Tiles.app` from Applications to the Trash (Bin), then delete `~/.config/tiles` and `~/Library/Application Support/Tiles`.
+
+To clear the last of its preferences too, whichever way you installed it:
+
+```bash
+defaults delete io.github.vannaenae.tiles
+```
 
 Finally, you can remove Tiles from **System Settings → Privacy & Security → Accessibility**.
 
