@@ -30,6 +30,7 @@ shot() { # name [seconds to wait first]
 if [ "${MARKETING_CI:-0}" = "1" ]; then
   defaults write com.apple.dock autohide -bool true && killall Dock || true
   defaults write com.apple.finder CreateDesktop -bool false && killall Finder || true
+  defaults write io.github.vannaenae.tiles didShowTour -bool true # no welcome tour over the windows
   # macOS's own window tiling off, as Tiles recommends; otherwise its dashboard says so.
   for key in EnableTilingByEdgeDrag EnableTopTilingByEdgeDrag EnableTilingOptionAccelerator; do
     defaults write com.apple.WindowManager $key -bool false
@@ -194,7 +195,7 @@ json.dump(s, open(p, "w"), indent=2)
 PY
   open /Applications/Tiles.app; sleep 6
   plug_in
-  shot 06-plugged-in 0
+  screencapture -x "$OUT/06-plugged-in.png" "$OUT/06-plugged-in-monitor.png" # one file per screen
   unplug
   shot 07-unplugged 4
   sleep 6
