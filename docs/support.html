@@ -128,13 +128,13 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <p>First, turn off <strong>Launch at login</strong> in <strong>Settings → General</strong> if you turned it on.</p>
 <p><strong>If you installed with Terminal:</strong></p>
 <pre class="bash"><code>curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall</code></pre>
-<p>This quits Tiles and removes the app and the <code>tiles</code> command. Your settings stay, so delete them too if you want:</p>
+<p>This quits Tiles and removes the app, the <code>tiles</code> command and its preferences. Your settings and setups stay, so delete them too if you want:</p>
 <pre class="bash"><code>rm -rf ~/.config/tiles &quot;$HOME/Library/Application Support/Tiles&quot;</code></pre>
 <p><strong>If you installed with Homebrew:</strong></p>
 <pre class="bash"><code>brew uninstall --zap --cask tiles</code></pre>
-<p><code>--zap</code> also removes your settings folders.</p>
+<p><code>--zap</code> also removes your settings and setups.</p>
 <p><strong>If you installed by hand:</strong> quit Tiles, drag <code>Tiles.app</code> from Applications to the Trash (Bin), then delete <code>~/.config/tiles</code> and <code>~/Library/Application Support/Tiles</code>.</p>
-<p>To clear the last of its preferences too, whichever way you installed it:</p>
+<p>If you didn't use the Terminal command, clear its preferences too:</p>
 <pre class="bash"><code>defaults delete io.github.vannaenae.tiles</code></pre>
 <p>Finally, you can remove Tiles from <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</p>
 <h2 id="more">More</h2>
@@ -146,8 +146,8 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
   </main>
 
   <footer>
-    <strong>Tiles <span data-version>v0.11.0</span></strong> · A SOULSPCE Collective product<br>
-    Free and open source under the MIT License · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
+    <strong>Tiles <span data-version>v0.11.1</span></strong> · A SOULSPCE Collective product<br>
+    Free and open source under the MIT License · <a href="whats-new.html">What's new</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
   </footer>
 </div>
 <script src="site.js"></script>

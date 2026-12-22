@@ -72,7 +72,7 @@
 </tbody>
 </table>
 <p>If you export your settings, the file goes wherever you choose to save it.</p>
-<p>macOS also keeps a few things of its own for Tiles, as it does for any app: a network cache and cookies from GitHub (see <a href="#network-update-checks">Network</a>), a temporary copy of an update you installed, and a line in the system log if your settings file or Launch at Login has a problem.</p>
+<p>When you install an update, the downloaded copy sits in macOS's temporary folder. From version 0.11.1, Tiles deletes it the next time it opens. macOS also keeps a line in its system log if your settings file or Launch at Login has a problem.</p>
 <p>We can't see any of these files. You can open, edit or delete them at any time.</p>
 <h2 id="permissions-and-why-tiles-needs-them">Permissions and why Tiles needs them</h2>
 <p><strong>Accessibility.</strong> Tiles uses the macOS Accessibility permission to read each window's position, size, app and title, what kind of window it is and whether it's minimised, full screen or in front, and to move and resize windows. Tiles can't tile without it. You can turn it off at any time in <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</p>
@@ -89,7 +89,7 @@
 <p>When you click <strong>Install</strong>, Tiles downloads the new version from:</p>
 <p><code>https://github.com/vannaenae/tiles/releases/download/v&lt;version&gt;/Tiles.zip</code></p>
 <p>Before installing, Tiles checks that the download is signed by the Tiles developer (team ID GQ638955FB). If it isn't, Tiles doesn't install it.</p>
-<p>These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. Tiles adds no identifiers, no settings and nothing about your windows. When you install an update from inside Tiles, GitHub may set its own cookies, which can include an ID that GitHub made up. macOS keeps them for Tiles and may send them back to GitHub with later checks. Tiles doesn't read or use them.</p>
+<p>These requests go to GitHub, Inc. Like any website, GitHub receives your IP address and standard request headers, and handles them under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. Tiles adds no identifiers, no settings and nothing about your windows. From version 0.11.1, Tiles refuses cookies and keeps no network cache. In earlier versions, macOS could keep cookies that GitHub set when you installed an update, and send them back to GitHub with later checks. Version 0.11.1 deletes those cookies and the old cache the first time it opens.</p>
 <p><strong>Turn it off:</strong> in Tiles, go to <strong>Settings → General → Updates</strong> and switch off <strong>Check for updates automatically</strong>. Or set <code>"checkForUpdates": false</code> in <code>~/.config/tiles/config.json</code>. Update checks are on by default.</p>
 <p><strong>Installing Tiles.</strong> The install script and the Homebrew cask download Tiles from GitHub too, so GitHub handles those requests in the same way. Homebrew is a separate project with its own privacy policy.</p>
 <p><strong>Mac App Store.</strong> If you get Tiles from the Mac App Store, Apple handles the download under Apple's own privacy policy. Apple may give developers aggregated download figures that don't identify you.</p>
@@ -106,7 +106,7 @@
 <li><strong>Turn off update checks:</strong> Settings → General → Updates, or <code>"checkForUpdates": false</code> in the config file.</li>
 <li><strong>Remove Accessibility access:</strong> System Settings → Privacy &amp; Security → Accessibility.</li>
 <li><strong>Delete your data:</strong> quit Tiles, delete <code>~/.config/tiles</code> and <code>~/Library/Application Support/Tiles</code>, and any settings files you exported. Then run <code>defaults delete io.github.vannaenae.tiles</code> in Terminal to clear its preferences.</li>
-<li><strong>Remove Tiles completely:</strong> see the uninstall steps on the <a href="support.html#uninstall-tiles">Support page</a>. If you used the install script, run <code>curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall</code>, then delete your data as above.</li>
+<li><strong>Remove Tiles completely:</strong> see the uninstall steps on the <a href="support.html#uninstall-tiles">Support page</a>. If you used the install script, run <code>curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall</code>, which also clears its preferences. Then delete the two folders above.</li>
 </ul>
 <p>Depending on where you live, you may have legal rights over your personal data, such as the right to complain to your local data protection authority. Those rights still apply.</p>
 <h2 id="changes-to-this-policy">Changes to this policy</h2>
@@ -121,8 +121,8 @@
   </main>
 
   <footer>
-    <strong>Tiles <span data-version>v0.11.0</span></strong> · A SOULSPCE Collective product<br>
-    Free and open source under the MIT License · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
+    <strong>Tiles <span data-version>v0.11.1</span></strong> · A SOULSPCE Collective product<br>
+    Free and open source under the MIT License · <a href="whats-new.html">What's new</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
   </footer>
 </div>
 <script src="site.js"></script>
