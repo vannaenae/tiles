@@ -127,7 +127,15 @@ final class SettingsModel: ObservableObject {
     /// The settings being replaced are kept as a profile, so this can always be undone.
     private func replaceSettings(with new: Config) {
         saveProfile(NSLocalizedString("Before last change", comment: "Profile name"))
+        save(new)
+    }
+
+    /// Saves right away, even if nothing looks different: with a mistake in the settings file Tiles already
+    /// runs on its last good settings, and only saving replaces the file.
+    func save(_ new: Config) {
         config = new
+        store.update { $0 = new }
+        saved = store.lastError == nil
     }
 
     private func trying(_ work: () throws -> Void) {
@@ -423,7 +431,7 @@ private struct GeneralPane: View {
             }
         }
         .confirmationDialog("Restore all settings to their defaults?", isPresented: $confirmReset) {
-            Button("Restore Defaults", role: .destructive) { model.config = .default }
+            Button("Restore Defaults", role: .destructive) { model.save(.default) }
         }
         .onAppear { model.checkLogin() }
     }

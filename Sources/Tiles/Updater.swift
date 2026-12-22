@@ -22,6 +22,26 @@ final class Updater {
     /// A copy built with `swift build` has no app bundle to replace.
     private var isApp: Bool { Bundle.main.bundleURL.pathExtension == "app" }
 
+    /// Leaves nothing on the Mac: no cookies from GitHub and no cache.
+    private static let session: URLSession = {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.httpCookieStorage = nil
+        settings.urlCache = nil
+        return URLSession(configuration: settings)
+    }()
+
+    init() {
+        guard isApp else { return }
+        // The download behind an update that just finished, and the cookies and cache kept before 0.11.1.
+        let fm = FileManager.default
+        let library = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library")
+        let temporary = (try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
+        let leftovers = temporary.filter { $0.lastPathComponent.hasPrefix("tiles-update-") }
+            + ["Caches/\(Self.bundleID)", "HTTPStorages/\(Self.bundleID)", "HTTPStorages/\(Self.bundleID).binarycookies"]
+                .map { library.appendingPathComponent($0) }
+        leftovers.forEach { try? fm.removeItem(at: $0) }
+    }
+
     var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
 
     /// Checks now and then once a day, or stops checking.
@@ -42,7 +62,7 @@ final class Updater {
         failure = nil
         phase = .checking
         let url = URL(string: "https://api.github.com/repos/\(Self.repo)/releases/latest")!
-        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+        Self.session.dataTask(with: url) { [weak self] data, _, _ in
             let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
             let latest = (json?["tag_name"] as? String).map { $0.hasPrefix("v") ? String($0.dropFirst()) : $0 }
             DispatchQueue.main.async {
@@ -72,7 +92,7 @@ final class Updater {
         }
         failure = nil
         phase = .downloading(version: version)
-        URLSession.shared.downloadTask(with: url) { [weak self] file, _, _ in
+        Self.session.downloadTask(with: url) { [weak self] file, _, _ in
             let fm = FileManager.default
             let dir = fm.temporaryDirectory.appendingPathComponent("tiles-update-\(UUID().uuidString)")
             let zip = dir.appendingPathComponent("Tiles.zip")

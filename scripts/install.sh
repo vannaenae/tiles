@@ -21,7 +21,12 @@ if [ "${1:-}" = "uninstall" ]; then
   for dir in /opt/homebrew/bin /usr/local/bin; do
     [ -L "$dir/tiles" ] && rm -f "$dir/tiles"
   done
-  echo "Tiles removed. Your settings are still in ~/.config/tiles; delete that folder to remove them too."
+  # Small files macOS keeps for every app.
+  defaults delete io.github.vannaenae.tiles >/dev/null 2>&1 || true
+  rm -rf "$HOME/Library/Caches/io.github.vannaenae.tiles" "$HOME/Library/HTTPStorages/io.github.vannaenae.tiles"*
+  echo "Tiles removed. Your settings and setups are still here; delete these folders to remove them too:"
+  echo "  ~/.config/tiles"
+  echo "  ~/Library/Application Support/Tiles"
   exit 0
 fi
 

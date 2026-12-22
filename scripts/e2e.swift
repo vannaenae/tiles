@@ -732,7 +732,8 @@ _ = shell("open /Applications/Tiles.app")
 settle(2)
 if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "io.github.vannaenae.tiles" }) {
     let root = AXUIElementCreateApplication(app.processIdentifier)
-    if let row = find("Setups", in: root) {
+    func open(_ page: String) {
+        guard let row = find(page, in: root) else { return }
         var position: CFTypeRef?
         AXUIElementCopyAttributeValue(row, kAXPositionAttribute as CFString, &position)
         var p = CGPoint.zero
@@ -740,8 +741,33 @@ if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIden
         click(CGPoint(x: p.x + 12, y: p.y + 8))
         settle(1.5)
     }
+    func pressButton(_ title: String) {
+        if let button = find(title, in: root) { AXUIElementPerformAction(button, kAXPressAction as CFString) }
+        settle(1.5)
+    }
+    open("Setups")
     snapshot("setups-page")
     check(find("Save This View", in: root) != nil, "Settings has a Setups page showing this set of screens")
+
+    // Restore All Defaults with a mistake in the file, while Tiles is already running on the defaults.
+    func copies() -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: configFile.deletingLastPathComponent().path)) ?? []
+        return Set(names.filter { $0.hasPrefix("config.broken-") })
+    }
+    let copiesBefore = copies()
+    try? Data("{}".utf8).write(to: configFile)
+    settle(2.5)
+    try? Data("{ oops".utf8).write(to: configFile)
+    settle(2.5)
+    open("General")
+    pressButton("Restore All Defaults…")
+    snapshot("restore-defaults")
+    pressButton("Restore Defaults")
+    let restored = (try? Data(contentsOf: configFile)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+    check(restored?["configVersion"] != nil, "Restore All Defaults replaces a settings file with a mistake in it")
+    let kept = copies().subtracting(copiesBefore)
+    check(kept.count == 1, "and keeps a copy of the old file (\(kept.count))")
+    for name in kept { try? FileManager.default.removeItem(at: configFile.deletingLastPathComponent().appendingPathComponent(name)) }
     press(13, .maskCommand) // ⌘W
 }
 

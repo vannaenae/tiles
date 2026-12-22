@@ -31,8 +31,8 @@ available(v) | failed(v) ─install─▶ downloading(v) ─▶ installing(v) �
 
 `canCheck` is false while checking, downloading or installing, so the daily check can't clobber a
 download. `installable` is set only in `available` and `failed`, so a double-click on Install can't start
-two downloads. A failed check keeps an update that was already found. The menu and Settings read `Updater.status`: the
-reason it failed if there is one, else `message`.
+two downloads. A failed check keeps an update that was already found. The new copy deletes the download when it
+opens. The menu and Settings read `Updater.status`: the reason it failed if there is one, else `message`.
 
 ### 3. Status snapshot: `StatusSnapshot` (written by `AppDelegate`)
 
