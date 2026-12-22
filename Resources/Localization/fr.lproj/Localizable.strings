@@ -225,7 +225,7 @@
 "Tiling is paused. Turn it on to arrange these windows." = "La mosaïque est en pause. Activez-la pour ranger ces fenêtres.";
 "Snap mode: windows stay where you put them" = "Mode aimanté : les fenêtres restent où vous les mettez";
 "Windows tiled: %d" = "Fenêtres en mosaïque : %d";
-"Windows on this desktop" = "Fenêtres sur ce bureau";
+"1 window" = "1 fenêtre";
 "Desktops on this display" = "Bureaux de cet écran";
 "Hide" = "Masquer";
 "Open Settings…" = "Ouvrir les réglages…";

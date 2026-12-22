@@ -225,7 +225,7 @@
 "Tiling is paused. Turn it on to arrange these windows." = "Kacheln ist pausiert. Schalte es ein, um diese Fenster anzuordnen.";
 "Snap mode: windows stay where you put them" = "Einrastmodus: Fenster bleiben, wo du sie hinlegst";
 "Windows tiled: %d" = "Gekachelte Fenster: %d";
-"Windows on this desktop" = "Fenster auf diesem Schreibtisch";
+"1 window" = "1 Fenster";
 "Desktops on this display" = "Schreibtische auf diesem Bildschirm";
 "Hide" = "Ausblenden";
 "Open Settings…" = "Einstellungen öffnen …";

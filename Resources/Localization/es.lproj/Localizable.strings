@@ -225,7 +225,7 @@
 "Tiling is paused. Turn it on to arrange these windows." = "El mosaico está en pausa. Actívalo para ordenar estas ventanas.";
 "Snap mode: windows stay where you put them" = "Modo de ajuste: las ventanas se quedan donde las pones";
 "Windows tiled: %d" = "Ventanas en mosaico: %d";
-"Windows on this desktop" = "Ventanas en este escritorio";
+"1 window" = "1 ventana";
 "Desktops on this display" = "Escritorios de esta pantalla";
 "Hide" = "Ocultar";
 "Open Settings…" = "Abrir Ajustes…";

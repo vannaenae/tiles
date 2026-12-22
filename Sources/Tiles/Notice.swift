@@ -12,9 +12,12 @@ final class Notice {
         hideWork?.cancel()
         let panel = self.panel ?? makePanel()
         self.panel = panel
-        let view = NSHostingView(rootView: NoticeView(title: title, text: text))
+        // A fixed, see-through space with the message at its top: measuring the text first put it at
+        // the wrong height, because macOS answers before the lines have wrapped.
+        let size = NSSize(width: 420, height: 180), area = screen.visibleFrame
+        let view = NSHostingView(rootView: NoticeView(title: title, text: text).frame(width: size.width, height: size.height, alignment: .top))
+        view.sizingOptions = []
         panel.contentView = view
-        let size = view.fittingSize, area = screen.visibleFrame
         panel.setFrame(NSRect(x: area.midX - size.width / 2, y: area.maxY - size.height - 10, width: size.width, height: size.height),
                        display: true)
         panel.alphaValue = 1

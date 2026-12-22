@@ -299,7 +299,7 @@ T = {
 "Tiling is paused. Turn it on to arrange these windows.": ("El mosaico está en pausa. Actívalo para ordenar estas ventanas.", "La mosaïque est en pause. Activez-la pour ranger ces fenêtres.", "Kacheln ist pausiert. Schalte es ein, um diese Fenster anzuordnen."),
 "Snap mode: windows stay where you put them": ("Modo de ajuste: las ventanas se quedan donde las pones", "Mode aimanté : les fenêtres restent où vous les mettez", "Einrastmodus: Fenster bleiben, wo du sie hinlegst"),
 "Windows tiled: %d": ("Ventanas en mosaico: %d", "Fenêtres en mosaïque : %d", "Gekachelte Fenster: %d"),
-"Windows on this desktop": ("Ventanas en este escritorio", "Fenêtres sur ce bureau", "Fenster auf diesem Schreibtisch"),
+"1 window": ("1 ventana", "1 fenêtre", "1 Fenster"),
 "Desktops on this display": ("Escritorios de esta pantalla", "Bureaux de cet écran", "Schreibtische auf diesem Bildschirm"),
 "Hide": ("Ocultar", "Masquer", "Ausblenden"),
 "Open Settings…": ("Abrir Ajustes…", "Ouvrir les réglages…", "Einstellungen öffnen …"),

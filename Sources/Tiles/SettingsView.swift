@@ -903,7 +903,7 @@ private struct DashboardPane: View {
                 Image(systemName: "display")
                 Text(display.name).font(.headline)
                 if isTiling, display.windows > 0 {
-                    Text(verbatim: "\(display.windows)").monospacedDigit().foregroundStyle(.secondary).help("Windows on this desktop")
+                    Text(display.windows == 1 ? "1 window" : "\(display.windows) windows").foregroundStyle(.secondary)
                 }
                 Spacer()
                 if display.workspaces.count > 1 {
