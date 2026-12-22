@@ -7,7 +7,7 @@
 <p align="center"><b>A free, open-source auto-tiling window manager for macOS.</b><br>
 Every window snaps into place the moment it opens. Every screen gets the right layout. Your desk setup comes back when you dock.</p>
 
-<p align="center"><a href="https://the-tiles.vercel.app/">Website</a> · <a href="https://github.com/vannaenae/tiles/releases/latest">Download</a> · <a href="#keyboard-shortcuts">Shortcuts</a></p>
+<p align="center"><a href="https://the-tiles.vercel.app/">Website</a> · <a href="https://the-tiles.vercel.app/how-it-works.html">How it works</a> · <a href="https://github.com/vannaenae/tiles/releases/latest">Download</a> · <a href="#keyboard-shortcuts">Shortcuts</a></p>
 
 <p align="center"><a href="https://the-tiles.vercel.app/"><img src="docs/img/demo.gif" width="800" alt="Four real app windows on a MacBook: dragging one onto another swaps them, then the layout changes through Master and Stack, Center Stage, Columns, Thirds and Grid"></a><br><sub>The interactive demo from the <a href="https://the-tiles.vercel.app/">website</a>: drag the windows yourself there.</sub></p>
 
@@ -45,7 +45,7 @@ curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.s
 | Full screen | Each display holds as many tiles as fit its size; further windows stack on the last tile |
 | Focus | One shortcut lets a window fill its display; press again to put it back |
 | Settings | Settings window with a live preview for laptop, 27", 34" and 49" displays, plus a focus outline in your colour |
-| Scenes | Saved automatically per set of displays, restored when that set reconnects, one-step undo |
+| Scenes | Saved automatically per set of displays, restored when that set reconnects, nameable, one-step undo |
 | Mouse | Drag a window onto another to swap. Drag to another display to move. Resize to change the split |
 | Keyboard | 50+ global shortcuts, all remappable |
 | Automation | `tiles://` URL scheme and a `tiles` CLI for Raycast, Alfred, Shortcuts, skhd |
@@ -55,16 +55,18 @@ curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.s
 | Config | Also one plain JSON file, hot-reloaded on save |
 | Per-display | Different layout for each monitor, by name or by shape |
 | Rules | Float any app, or send its windows to a chosen display and the main tile |
-| Stacks | ⌥-drag a window onto another to stack them. A badge counts windows sharing a tile; click it to flip through |
+| Tabs | ⌥-drag a window onto another and they share a tile, with a strip of tabs on top: one per window, from any app. Click a tab to bring that window forward |
+| Nested tiles | `⌃⌥B` lays the windows sharing a tile side by side inside it, and back to tabs |
+| Zoom | Hold ⌥ and pinch to see every window in a grid; spread your fingers on one to open it, and again to fill the display. `⌃⌥O` and `⌃⌥I` do the same from the keyboard |
 | Workspaces | Up to 9 per display: `⌃⌥1`–`⌃⌥9` to switch, `⌃⌥⇧1`–`⌃⌥⇧9` to send a window. No need to turn off SIP |
 | Scroll to pan | In Scrolling, hold `⌃⌥` and swipe or scroll to slide the strip |
 | Animation | Optional: windows slide into place instead of jumping |
 | Snap mode | Prefer to place windows yourself? Windows stay put, and dragging one to a screen edge or corner snaps it to half, a quarter or the full screen |
 | Window finder | `⌃⌥G`, type a few letters, Return: you're in that window, even on another workspace |
-| Welcome tour | Five short pages on first launch that show how it all works |
+| Welcome tour | Six short pages on first launch that show how it all works |
 | Raycast | Ready-made script commands in `integrations/raycast` |
 | Languages | English, Spanish, French and German, following your Mac's language |
-| Updates | Checks GitHub daily and installs updates signed by the Tiles developer, in place |
+| Updates | Checks GitHub daily and installs updates signed by the Tiles developer, in place. Settings → About shows your version, checks on opening, and has the button to update |
 | Privacy | Scenes store app identifiers only, never window titles |
 
 ## Install
@@ -131,6 +133,8 @@ Each display has its own layout. Pick one from the menu bar or cycle with `⌃�
 
 Every default is **⌃⌥ (Control + Option)** plus one key, which apps rarely claim. Add **⇧ Shift** to move the window instead of the focus. Forgot one? **`⌃⌥/`** pops up a cheat sheet.
 
+**Windows keyboard?** ⌃ is Ctrl, ⌥ is Alt, ⇧ is Shift and ⌘ is the Windows key, so every default is **Ctrl + Alt** plus one key.
+
 | Shortcut | Action |
 |---|---|
 | `⌃⌥` + `H` `J` `K` `L` or arrows | Focus window left / down / up / right |
@@ -154,6 +158,8 @@ Every default is **⌃⌥ (Control + Option)** plus one key, which apps rarely c
 | `⌃⌥⇧1` … `⌃⌥⇧9` | Send the focused window to workspace 1–9 |
 | `⌃⌥/` | Pop up the cheat sheet of everyday shortcuts |
 | `⌃⌥G` | Find a window by name |
+| `⌃⌥O` / `⌃⌥I` | Zoom out / in one level: every window in a grid ← your layout → one window filling the display |
+| `⌃⌥B` | Windows sharing a tile: tabs, or side by side inside the tile |
 
 Remap anything in the config file (see below). Shortcuts use key positions on a US layout.
 
@@ -161,7 +167,8 @@ Remap anything in the config file (see below). Shortcuts use key positions on a 
 
 - **Drag a window onto another** to swap them.
 - **Drag a window to another display** to move it there.
-- **Hold ⌥ (Option) as you drop** to stack the window with the one underneath. A badge shows the count; click it to flip through. Drag it out to unstack.
+- **Hold ⌥ (Option) as you drop** to put the window in the same tile as the one underneath. A strip of tabs appears on top; click a tab to switch. Drag a window out to give it its own tile again.
+- **Hold ⌥ and pinch** on the trackpad to zoom out to every window; **spread your fingers** over a window to zoom back in on it, and once more to let it fill the display.
 - **Hold ⌃⌥ and scroll** (or swipe sideways) in the Scrolling layout to slide the strip.
 - **Resize a window** with the mouse and the split follows (master ratio in Master & Stack, Wide Master, Centered Master and Dwindle). Other resizes snap back.
 
@@ -181,6 +188,7 @@ A scene is the arrangement for one combination of displays: each display's layou
 - When you dock or undock, Tiles waits for the displays to settle and restores the scene saved for that exact set.
 - A notice like *Restored LG UltraFine · 3 windows* appears in the menu bar. `⌃⌥Z` or **Undo Scene Restore** puts things back.
 - `⌃⌥S` saves on demand; **Restore Scene** in the menu re-applies it.
+- Name a scene (*Desk*, *Laptop*, *Studio*) with **Save Scene for This Setup…** in the menu, or in Settings → Scenes, where you can rename any saved scene by clicking its name. The name shows in the menu and in the restore notice: *Restored Desk · 3 windows*. Autosave keeps the name.
 - Scenes store bundle identifiers (`com.apple.Safari`), never window titles. They live in `~/Library/Application Support/Tiles/scenes.json`.
 
 ## Configuration
@@ -246,6 +254,8 @@ A scene is the arrangement for one combination of displays: each display's layou
 | `mode` | `automatic` (tile everything) or `snap` (windows stay put; drag to a screen edge to snap) |
 | `workspaceNames` / `workspaceLayouts` | Name and starting layout per workspace number, e.g. `{"2": "Music"}` / `{"2": "columns"}` |
 | `animateWindows` | Slide windows into place instead of jumping (default off) |
+| `stackTabs` | Tabs above windows sharing a tile (default on). Off shows a count badge instead |
+| `pinchToZoom` | ⌥ + pinch zooms in and out (default on) |
 | `newWindowPlacement` | `end`, `master`, or `after-focused` |
 | `rules` | Match on `app` (bundle ID or name) and/or `titleContains`. Last match wins. Replaces the default list when set |
 | `hotkeys` | Merged over the defaults. Map a shortcut to `"none"` to remove it |

@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var lastStatus: Data?
     private let outline = FocusOutline()
     private let badges = StackBadges()
+    private let tabBars = TabBars()
     private let cheatSheet = CheatSheet()
     private let finder = WindowFinder()
     private let tour = Tour()
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var settingsModel: SettingsModel?
 
     static let repoURL = URL(string: "https://github.com/vannaenae/tiles")!
+    static let howItWorksURL = URL(string: "https://i-tilesapp.vercel.app/how-it-works.html")!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -46,8 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         manager.onMessage = { [weak self] text in self?.flash(text) }
         manager.onStacks = { [weak self] stacks in
             guard let self else { return }
-            self.badges.show(stacks, hex: self.configStore.config.theme.hex)
+            let hex = self.configStore.config.theme.hex
+            self.tabBars.show(stacks.filter { $0.tabs != nil }, hex: hex)
+            self.badges.show(stacks.filter { $0.tabs == nil }.map { (frame: $0.frame, ids: $0.ids) }, hex: hex)
         }
+        tabBars.onSelect = { [weak self] id in self?.manager.selectTab(id) }
         badges.onClick = { [weak self] ids in self?.manager.cycleStack(ids) }
         manager.onShowShortcuts = { [weak self] in
             guard let self else { return }
@@ -179,7 +184,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 displays: self.manager.status().map {
                     .init(name: $0.name, layout: $0.layout, workspace: $0.workspace, workspaces: $0.workspaces, windows: $0.tiles.count)
                 })
-            guard let data = try? snapshot.encoded(), data != self.lastStatus else { return }
+            var withPinch = snapshot
+            withPinch.pinch = self.manager.pinchDiagnostics.summary
+            guard let data = try? withPinch.encoded(), data != self.lastStatus else { return }
             self.lastStatus = data
             try? FileManager.default.createDirectory(at: Self.statusURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: Self.statusURL, options: .atomic)
@@ -305,9 +312,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.addItem(.separator())
         menu.addItem(item("Retile Now", #selector(retile)))
         menu.addItem(item("Float / Tile Focused Window", #selector(toggleFloat)))
-        menu.addItem(item("Save Scene for This Setup", #selector(saveScene)))
+        menu.addItem(item("Save Scene for This Setup…", #selector(saveScene)))
+        let current = manager.sceneForCurrentDisplays
         let restore = item("Restore Scene", #selector(restoreScene))
-        restore.isEnabled = manager.hasSceneForCurrentDisplays
+        if let name = current?.name {
+            restore.title = String(format: NSLocalizedString("Restore “%@”", comment: "Menu item"), name)
+        }
+        restore.isEnabled = current != nil
         menu.addItem(restore)
 
         menu.addItem(.separator())
@@ -318,6 +329,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         optionsMenu.addItem(check("Restore Scenes When Displays Change", config.autoRestoreScenes, #selector(toggleAutoScenes)))
         optionsMenu.addItem(check("Mouse Follows Keyboard Focus", config.mouseFollowsFocus, #selector(toggleMouseFollows)))
         optionsMenu.addItem(check("Animate Windows", config.animateWindows, #selector(toggleAnimate)))
+        optionsMenu.addItem(check("Tabs on Windows Sharing a Tile", config.stackTabs, #selector(toggleStackTabs)))
+        optionsMenu.addItem(check("⌥-Pinch to Zoom", config.pinchToZoom, #selector(togglePinchToZoom)))
         optionsMenu.addItem(check("Snap Mode (No Automatic Tiling)", config.mode == .snap, #selector(toggleSnapMode)))
         let placement = NSMenuItem(title: NSLocalizedString("New Windows Open", comment: "Menu"), action: nil, keyEquivalent: "")
         let placementMenu = NSMenu()
@@ -338,6 +351,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.addItem(item("Find Window…", #selector(findWindow)))
         menu.addItem(item("Show Shortcuts", #selector(showShortcuts)))
         menu.addItem(item("Welcome Tour…", #selector(showTour)))
+        menu.addItem(item("How Tiles Works…", #selector(openHowItWorks)))
         menu.addItem(shortcutsMenu())
         menu.addItem(item("Open Tiles…", #selector(openSettings), key: ","))
         if let error = configStore.lastError {
@@ -398,7 +412,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func toggleTiling() { manager.perform(.toggleTiling); updateIcon() }
     @objc private func retile() { manager.perform(.retile) }
     @objc private func toggleFloat() { manager.perform(.toggleFloat) }
-    @objc private func saveScene() { manager.perform(.saveScene) }
+    /// Asks for a name, prefilled with the current one, then saves.
+    @objc private func saveScene() {
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = manager.sceneForCurrentDisplays?.name ?? ""
+        field.placeholderString = NSLocalizedString("e.g. Desk, Laptop, Studio", comment: "Scene name placeholder")
+        let alert = NSAlert()
+        alert.messageText = NSLocalizedString("Save Scene for This Setup", comment: "Alert title")
+        alert.informativeText = NSLocalizedString("Give it a name so you can tell your setups apart. Tiles brings it back whenever these displays are connected.", comment: "Alert text")
+        alert.accessoryView = field
+        alert.addButton(withTitle: NSLocalizedString("Save", comment: "Button"))
+        alert.addButton(withTitle: NSLocalizedString("Cancel", comment: "Button"))
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        manager.saveScene(named: field.stringValue)
+        settingsModel?.reloadScenes()
+        let name = manager.sceneForCurrentDisplays?.name
+        flash(name.map { String(format: NSLocalizedString("Saved “%@”", comment: "Menu bar message"), $0) }
+              ?? NSLocalizedString("Scene saved", comment: "Menu bar message"))
+    }
     @objc private func restoreScene() { manager.perform(.restoreScene) }
     @objc private func undoRestore() { manager.perform(.undoRestore) }
 
@@ -429,6 +462,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func toggleResizeRatio() { configStore.update { $0.resizeToAdjustRatio.toggle() } }
     @objc private func toggleAutoScenes() { configStore.update { $0.autoRestoreScenes.toggle() } }
     @objc private func toggleMouseFollows() { configStore.update { $0.mouseFollowsFocus.toggle() } }
+    @objc private func toggleStackTabs() { configStore.update { $0.stackTabs.toggle() } }
+    @objc private func togglePinchToZoom() { configStore.update { $0.pinchToZoom.toggle() } }
 
     @objc private func toggleLogin() {
         do {
@@ -446,6 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             let model = SettingsModel(
                 store: configStore,
                 perform: { [weak self] in self?.manager.perform($0) },
+                saveScene: { [weak self] in self?.manager.saveScene(named: $0) },
                 setLayout: { [weak self] kind, display in self?.manager.setLayout(kind, for: display) },
                 showWorkspace: { [weak self] n, display in self?.manager.showWorkspace(n, on: display) },
                 status: { [weak self] in self?.manager.status() ?? [] },
@@ -496,5 +532,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc private func openRepo() { NSWorkspace.shared.open(Self.repoURL) }
+    @objc private func openHowItWorks() { NSWorkspace.shared.open(Self.howItWorksURL) }
     @objc private func quit() { NSApp.terminate(nil) }
 }
