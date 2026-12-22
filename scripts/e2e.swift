@@ -700,5 +700,17 @@ if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIden
     press(13, .maskCommand) // ⌘W
 }
 
+// 21. What Tiles costs when nothing is happening. A pass is under 1% of one core.
+func cpuSeconds() -> Double { // ps prints minutes:seconds
+    let parts = shell("ps -o time= -p $(pgrep -x Tiles)").trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":").compactMap { Double($0) }
+    return parts.reduce(0) { $0 * 60 + $1 }
+}
+settle(5)
+let cpuBefore = cpuSeconds()
+settle(20)
+let idle = (cpuSeconds() - cpuBefore) / 20 * 100
+let memory = (Double(shell("ps -o rss= -p $(pgrep -x Tiles)").trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0) / 1024
+check(idle < 1, String(format: "Tiles rests when nothing happens (%.2f%% CPU, %.0f MB of memory)", idle, memory))
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 finish(failures == 0 ? 0 : 1)
