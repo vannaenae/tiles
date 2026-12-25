@@ -115,3 +115,23 @@ body::before { animation:block-a 2.6s var(--ease-out) backwards, drift-a 16s eas
 .doc ul, .doc ol { padding-left:22px; } .doc li { margin:4px 0; } .doc td, .doc th { vertical-align:top; } .doc td:first-child { min-width:11em; }
 .doc code, .card code { font:.86em ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--screen); border-radius:5px; padding:1px 5px; } .doc code { overflow-wrap:anywhere; }
 .doc pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow:auto; } .doc pre code { background:none; padding:0; overflow-wrap:normal; }
+/* Home: the headline and download are short, so the live screen shows without scrolling. */
+h1 { text-wrap:balance; } .hero.home { padding:16px 0 0; } .hero.home h1 { margin-top:8px; } .hero.home .lede { max-width:760px; margin-bottom:20px; } .hero.home p { margin-block:0 10px; } .cta .install { margin-top:4px; }
+.play .hint { margin-top:6px; } .play .setup { margin:14px 0 4px; } .tabs button, .play .row .copy, .slide .copy { min-height:44px; }
+@media (max-width:760px) { .tabs { border-radius:26px; } }
+/* Features: two screens that play (features.js). Everything inside is sized from the stage's width. */
+.stage { position:relative; container-type:inline-size; overflow:hidden; }
+.tile { position:absolute; overflow:hidden; border-radius:max(2px,.6cqw); box-shadow:0 0 0 .5px rgba(0,0,0,.45), 0 .4cqw 1.2cqw rgba(0,0,0,.35); transition:left 700ms var(--ease-in-out), top 700ms var(--ease-in-out), width 700ms var(--ease-in-out), height 700ms var(--ease-in-out); }
+.stage .tile img { width:100%; border-radius:0; box-shadow:none; clip-path:inset(0 0 3px 0); }
+.dock { aspect-ratio:1000 / 425; }
+.dock .monitor, .dock .laptop { position:absolute; box-sizing:content-box; border:.8cqw solid #0c0c0e; border-radius:1cqw; background:color-mix(in srgb, var(--s) 45%, #101014); transition:background-color 500ms ease; }
+.dock .monitor { left:1.2cqw; top:.2cqw; width:60cqw; height:33.75cqw; } .dock .laptop { left:67.2cqw; top:19.7cqw; width:30cqw; height:18.75cqw; border-radius:1cqw 1cqw 0 0; }
+.dock .monitor::before, .dock .monitor::after { content:""; position:absolute; left:50%; transform:translateX(-50%); background:#c9cacf; }
+.dock .monitor::before { top:calc(100% + .8cqw); width:12cqw; height:4.6cqw; } .dock .monitor::after { top:calc(100% + 5.4cqw); width:20cqw; height:.8cqw; border-radius:.5cqw .5cqw 0 0; }
+.dock .laptop::after { content:""; position:absolute; left:-1.9cqw; right:-1.9cqw; top:calc(100% + .8cqw); height:1.1cqw; background:#c9cacf; border-radius:0 0 1cqw 1cqw; }
+.dock.unplugged .monitor { background:#000; }
+.slide .mac { max-width:720px; margin:0 auto 24px; width:88%; } .cycle { aspect-ratio:1512 / 945; background:color-mix(in srgb, var(--s) 45%, #101014); }
+.cycle .menubar { height:1.587cqw; } .cycle .menubar img { width:auto; border-radius:0; box-shadow:none; }
+.slide .now { margin:16px auto 10px; font-weight:600; }
+.topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:10px 16px; align-items:start; } .topics details { margin:0; } .topics ul { margin:10px 0 0; padding-left:18px; font-size:15px; } .topics li { margin:4px 0; }
+@media (prefers-reduced-motion:reduce) { .tile, .dock .monitor { transition:none; } }
