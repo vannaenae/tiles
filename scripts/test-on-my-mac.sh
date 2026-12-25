@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the real-input test on your own Mac. Takes over the keyboard and mouse for ~3 minutes.
+# Runs the real-input test on your own Mac. Takes over the keyboard and mouse for ~4 minutes.
 # Needs: Tiles running and allowed in Accessibility, and Terminal allowed in Accessibility.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,13 +17,18 @@ open "$HOME"
 sleep 4
 
 mkdir -p out
-swiftc -O scripts/e2e.swift -o # Clean up after ourselves: close the test documents without saving, so TextEdit
-# doesn't reopen them next time, and delete them. (The test restores your Tiles settings itself.)
+# Clean up after ourselves: close the test documents without saving, so TextEdit
+# doesn't reopen them next time, and delete them. Your Tiles settings come back even if you stop halfway.
+settings="$HOME/.config/tiles/config.json"
+cp "$settings" "$docs/config.json" 2>/dev/null || true
 cleanup() {
+  if [ -f "$docs/config.json" ]; then cp "$docs/config.json" "$settings"; fi
   osascript -e 'tell application "TextEdit" to close (every document whose path contains "'"$docs"'") saving no' >/dev/null 2>&1 || true
   osascript -e 'tell application "TextEdit" to if (count of documents) is 0 then quit' >/dev/null 2>&1 || true
   rm -rf "$docs" "${TMPDIR:-/tmp}/rule-test.txt"
 }
 trap cleanup EXIT
-"$docs/tiles-e2e"
+swiftc -O scripts/e2e.swift -o "$docs/tiles-e2e"
+# A pretend monitor for the plug-in and unplug tests. They're skipped if it can't be built.
+clang -fobjc-arc -framework AppKit -framework CoreGraphics scripts/virtual-display.m -o "$docs/virtual-display" 2>/dev/null || true
 "$docs/tiles-e2e"

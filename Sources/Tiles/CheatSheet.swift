@@ -5,7 +5,7 @@ import TilesCore
 /// The pop-up behind ⌃⌥/: the handful of shortcuts you use every day, read from the
 /// current config so it stays right after you remap something. Click away or press Esc to close.
 final class CheatSheet {
-    private var panel: NSPanel?
+    private var panel: PopUpPanel?
 
     /// Everyday commands, in the order they're shown.
     static let rows: [(command: Command, label: String)] = [
@@ -26,8 +26,8 @@ final class CheatSheet {
     ]
 
     func toggle(config: Config) {
-        if let panel, panel.isVisible {
-            panel.orderOut(nil)
+        if let panel {
+            panel.close()
             return
         }
         let rows = Self.rows.map { row -> (String, String) in
@@ -36,24 +36,10 @@ final class CheatSheet {
             let shortcut = shortcuts.first { ["left", "right", "up", "down"].contains($0.key) } ?? shortcuts.first
             return (NSLocalizedString(row.label, comment: "Cheat sheet"), shortcut?.description ?? "—")
         }
-        let panel = self.panel ?? makePanel()
+        let panel = PopUpPanel(title: NSLocalizedString("Tiles shortcuts", comment: "Cheat sheet title"),
+                               content: NSHostingController(rootView: CheatSheetView(rows: rows)))
+        panel.onClose = { [weak self] in self?.panel = nil }
         self.panel = panel
-        panel.contentViewController = NSHostingController(rootView: CheatSheetView(rows: rows))
-        panel.setContentSize(panel.contentViewController!.view.fittingSize)
-        panel.center()
-        NSApp.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
-    }
-
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .hudWindow, .utilityWindow],
-                            backing: .buffered, defer: true)
-        panel.title = NSLocalizedString("Tiles shortcuts", comment: "Cheat sheet title")
-        panel.isFloatingPanel = true
-        panel.hidesOnDeactivate = true // click anywhere else and it goes away
-        panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        return panel
     }
 }
 
@@ -62,8 +48,8 @@ private struct CheatSheetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Hold ⌃ Control + ⌥ Option, then press:")
-                .font(.headline)
+            Text("⌃ is Control, ⌥ is Option, ⇧ is Shift")
+                .foregroundStyle(.secondary)
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                 ForEach(rows.indices, id: \.self) { i in
                     GridRow {
@@ -77,6 +63,5 @@ private struct CheatSheetView: View {
         }
         .padding(22)
         .frame(minWidth: 420)
-        .onExitCommand { NSApp.keyWindow?.orderOut(nil) } // Esc
     }
 }

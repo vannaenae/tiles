@@ -22,6 +22,12 @@ func windows() -> [Win] {
 
 func frames() -> [Int: CGRect] { Dictionary(uniqueKeysWithValues: windows().map { ($0.id, $0.frame) }) }
 func settle(_ seconds: Double = 1.5) { Thread.sleep(forTimeInterval: seconds) }
+/// The same windows in the same places, give or take a pixel or two.
+func same(_ a: [Int: CGRect], _ b: [Int: CGRect]) -> Bool {
+    a.count == b.count && a.allSatisfy { id, f in
+        b[id].map { abs($0.minX - f.minX) <= 4 && abs($0.minY - f.minY) <= 4 && abs($0.width - f.width) <= 4 } ?? false
+    }
+}
 
 func press(_ key: CGKeyCode, _ flags: CGEventFlags = [.maskControl, .maskAlternate]) {
     for down in [true, false] {
@@ -129,10 +135,16 @@ func titleBar(_ w: Win) -> CGPoint { CGPoint(x: w.frame.minX + 90, y: w.frame.mi
 // Keep the person's own settings and put them back however the test ends.
 let configFile = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/tiles/config.json")
 let savedConfig = try? Data(contentsOf: configFile)
+let setupsFile = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Tiles/scenes.json")
+let savedSetups = try? Data(contentsOf: setupsFile)
 func finish(_ code: Int32) -> Never {
+    monitor?.terminate()
     if let savedConfig { try? savedConfig.write(to: configFile, options: .atomic) }
+    if let savedSetups { try? savedSetups.write(to: setupsFile, options: .atomic) }
     exit(code)
 }
+/// The pretend monitor from scripts/virtual-display.m, while it's "plugged in".
+var monitor: Process?
 
 // 0. Preflight: stop early with a clear reason instead of a page of FAILs.
 func shell(_ command: String) -> String {
@@ -391,12 +403,17 @@ check(frames().filter { parked($0.value) }.isEmpty, "every window is back on wor
 
 // 10. Option-drag a window onto another: they share a tile, with a badge. A plain drag unstacks.
 tiles("layout-columns")
-func holdOption(_ down: Bool) {
-    let e = CGEvent(keyboardEventSource: nil, virtualKey: 58, keyDown: down)
-    e?.flags = down ? .maskAlternate : []
-    e?.post(tap: .cghidEventTap)
-    usleep(80_000)
-    if !down { releaseModifiers() }
+func holdOption(_ down: Bool) { down ? hold([(58, .maskAlternate)]) : releaseModifiers() }
+/// Holds modifier keys down like a finger does: Tiles only listens to scrolling while ⌥ is held.
+func hold(_ keys: [(key: CGKeyCode, flag: CGEventFlags)]) {
+    var flags: CGEventFlags = []
+    for (key, flag) in keys {
+        flags.insert(flag)
+        let e = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true)
+        e?.flags = flags
+        e?.post(tap: .cghidEventTap)
+        usleep(80_000)
+    }
 }
 // Two windows in different single-window tiles (the last tile may already hold an overflow stack).
 let cols = windows().sorted { $0.frame.minX < $1.frame.minX }
@@ -495,6 +512,7 @@ func pan(_ amount: Int32) {
     let mid = CGPoint(x: screen.midX, y: screen.midY)
     CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: mid, mouseButton: .left)?.post(tap: .cghidEventTap)
     usleep(100_000)
+    hold([(59, .maskControl), (58, .maskAlternate)])
     for _ in 0..<12 {
         let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: amount, wheel3: 0)
         e?.flags = [.maskControl, .maskAlternate]
@@ -548,6 +566,7 @@ check(deskOne.allSatisfy { id, f in backOnOne[id].map { abs($0.minX - f.minX) <=
       "desktop 1 keeps Columns after desktop 2 switches to Grid")
 
 // 14. Snap mode: nothing tiles by itself; dragging a window to the left edge snaps it to the left half.
+let beforeSnap = frames()
 editConfig { $0["mode"] = "snap" }
 if let mover = windows().filter({ $0.owner == "TextEdit" }).max(by: { $0.frame.minX < $1.frame.minX }) {
     dragWindow(mover, to: CGPoint(x: screen.minX + 2, y: screen.midY)) { snapshot("snap-preview") }
@@ -564,7 +583,7 @@ if let mover = windows().filter({ $0.owner == "TextEdit" }).max(by: { $0.frame.m
     check(abs(g.minX - screen.midX) < 14 && g.maxX > screen.maxX - 24, "Snap mode: ⌃⌥→ moves it to the right half")
 }
 editConfig { $0["mode"] = "automatic" }
-check(Set(frames().values.map { "\($0)" }).count == frames().count, "back in Automatic, every window gets its own tile again")
+check(same(beforeSnap, frames()), "back in Automatic, every window returns to its tile")
 
 // 15. Window finder: ⌃⌥G, type a few letters, Return, and that app's window is in front.
 NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" }?.activate()
@@ -587,7 +606,7 @@ check(tilesWindows(width: 520, minHeight: 400).count == 1, "the welcome tour ope
 snapshot("tour-1")
 press(36, []); settle(0.6)
 snapshot("tour-2")
-for _ in 0..<5 { press(36, []); settle(0.4) }
+for _ in 0..<6 { press(36, []); settle(0.4) }
 check(tilesWindows(width: 520, minHeight: 400).isEmpty, "Return pages through the tour and Done closes it")
 
 // 17. The cheat sheet.
@@ -595,6 +614,175 @@ tiles("show-shortcuts")
 check(tilesWindows().contains { $0.width >= 420 }, "⌃⌥/ shows the cheat sheet")
 snapshot("cheat-sheet")
 tiles("show-shortcuts")
+
+// 18. A view you save is the one that comes back.
+tiles("layout-columns")
+let kept = frames()
+tiles("save-scene")
+snapshot("setup-saved")
+check(tilesWindows(width: 420).contains { $0.minY < screen.minY + 60 }, "a notice at the top of the screen says the setup is saved")
+tiles("layout-grid")
+tiles("swap-right")
+check(!same(kept, frames()), "the windows are somewhere else now")
+tiles("restore-scene")
+settle()
+check(same(kept, frames()), "restore-scene puts every window back as it was saved")
+
+// An empty desktop, and back to where you were by switching to the app.
+tiles("workspace-5")
+check(!same(kept, frames()), "desktop 5 is empty")
+_ = shell("open -a TextEdit")
+settle()
+check(same(kept, frames()), "switching to an app from an empty desktop shows its desktop again")
+
+// 19. Docking, with a pretend monitor. Unplug: the laptop view is back. Plug in: the desk view is.
+func plugIn() -> Bool {
+    let p = Process(), pipe = Pipe()
+    p.executableURL = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("virtual-display")
+    p.standardOutput = pipe
+    guard (try? p.run()) != nil else { return false }
+    monitor = p
+    settle(8)
+    return p.isRunning
+}
+func unplug() {
+    monitor?.terminate()
+    monitor?.waitUntilExit()
+    monitor = nil
+    settle(8)
+}
+func displayCount() -> Int {
+    let json = (try? JSONSerialization.jsonObject(with: Data(contentsOf: statusFile))) as? [String: Any]
+    return (json?["displays"] as? [Any])?.count ?? 0
+}
+/// Closes rule-test.txt and opens it again, as when an app restarts: the same document in a new window.
+func reopenDocument() -> (old: Int, new: Int)? {
+    let before = Set(frames().keys)
+    guard let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.TextEdit" }) else { return nil }
+    var list: CFTypeRef?, button: CFTypeRef?
+    AXUIElementCopyAttributeValue(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute as CFString, &list)
+    guard let window = (list as? [AXUIElement])?.first(where: { w in
+        var title: CFTypeRef?
+        AXUIElementCopyAttributeValue(w, kAXTitleAttribute as CFString, &title)
+        return (title as? String)?.hasPrefix("rule-test") == true
+    }) else { return nil }
+    AXUIElementCopyAttributeValue(window, kAXCloseButtonAttribute as CFString, &button)
+    guard let button else { return nil }
+    AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString)
+    settle(2)
+    let closed = before.subtracting(frames().keys)
+    _ = shell("open -a TextEdit '\(doc.path)'")
+    settle(3)
+    let opened = Set(frames().keys).subtracting(before)
+    guard closed.count == 1, opened.count == 1 else { return nil }
+    return (closed.first!, opened.first!)
+}
+let laptop = frames()
+if plugIn(), displayCount() == 2 {
+    snapshot("plugged-in")
+    _ = shell("open -a TextEdit '\(doc.path)'") // this one goes to the monitor
+    settle()
+    tiles("move-to-next-display")
+    tiles("focus-left")
+    tiles("move-to-next-display")
+    settle(4)
+    let desk = frames()
+    snapshot("desk-view")
+    check(!same(laptop, desk), "windows moved over to the second monitor")
+    unplug()
+    snapshot("unplugged")
+    check(displayCount() == 1, "Tiles notices the monitor is gone")
+    check(same(laptop, frames()), "unplugging brings the laptop view back")
+    check(plugIn() && same(desk, frames()), "plugging in again brings the desk view back")
+    snapshot("plugged-in-again")
+    unplug()
+    check(same(laptop, frames()), "and the laptop view again after that")
+    if let (old, new) = reopenDocument() {
+        func renumbered(_ frames: [Int: CGRect]) -> [Int: CGRect] {
+            Dictionary(uniqueKeysWithValues: frames.map { ($0.key == old ? new : $0.key, $0.value) })
+        }
+        check(plugIn() && same(renumbered(desk), frames()), "a window closed and opened again on the go returns to its place at the desk")
+        snapshot("reopened-at-desk")
+        unplug()
+        check(same(renumbered(laptop), frames()), "and to its place in the view saved for the laptop")
+    } else {
+        check(false, "rule-test.txt can be closed and opened again")
+    }
+} else {
+    print("INFO docking not tested: this Mac won't make a pretend monitor (\(displayCount()) display)")
+    if monitor != nil { unplug() }
+}
+
+// 20. The Setups page: open the dashboard, click "Setups" in the sidebar, take its picture.
+func find(_ text: String, in element: AXUIElement, depth: Int = 0) -> AXUIElement? {
+    func value(_ name: String) -> CFTypeRef? {
+        var v: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, name as CFString, &v)
+        return v
+    }
+    if [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].contains(where: { value($0) as? String == text }) { return element }
+    guard depth < 40 else { return nil }
+    return (value(kAXChildrenAttribute) as? [AXUIElement] ?? []).lazy.compactMap { find(text, in: $0, depth: depth + 1) }.first
+}
+func footprint() -> String { // what Activity Monitor calls Memory
+    shell("footprint $(pgrep -x Tiles) | grep -o 'Footprint: [0-9.]* [KMG]B' | head -1").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+print("INFO memory before Settings opens: \(footprint())")
+_ = shell("open /Applications/Tiles.app")
+settle(2)
+if let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "io.github.vannaenae.tiles" }) {
+    let root = AXUIElementCreateApplication(app.processIdentifier)
+    func open(_ page: String) {
+        guard let row = find(page, in: root) else { return }
+        var position: CFTypeRef?
+        AXUIElementCopyAttributeValue(row, kAXPositionAttribute as CFString, &position)
+        var p = CGPoint.zero
+        if let position { AXValueGetValue(position as! AXValue, .cgPoint, &p) }
+        click(CGPoint(x: p.x + 12, y: p.y + 8))
+        settle(1.5)
+    }
+    func pressButton(_ title: String) {
+        if let button = find(title, in: root) { AXUIElementPerformAction(button, kAXPressAction as CFString) }
+        settle(1.5)
+    }
+    open("Setups")
+    snapshot("setups-page")
+    check(find("Save This View", in: root) != nil, "Settings has a Setups page showing this set of screens")
+
+    // Restore All Defaults with a mistake in the file, while Tiles is already running on the defaults.
+    func copies() -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: configFile.deletingLastPathComponent().path)) ?? []
+        return Set(names.filter { $0.hasPrefix("config.broken-") })
+    }
+    let copiesBefore = copies()
+    try? Data("{}".utf8).write(to: configFile)
+    settle(2.5)
+    try? Data("{ oops".utf8).write(to: configFile)
+    settle(2.5)
+    open("General")
+    pressButton("Restore All Defaults…")
+    snapshot("restore-defaults")
+    pressButton("Restore Defaults")
+    let restored = (try? Data(contentsOf: configFile)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+    check(restored?["configVersion"] != nil, "Restore All Defaults replaces a settings file with a mistake in it")
+    let kept = copies().subtracting(copiesBefore)
+    check(kept.count == 1, "and keeps a copy of the old file (\(kept.count))")
+    for name in kept { try? FileManager.default.removeItem(at: configFile.deletingLastPathComponent().appendingPathComponent(name)) }
+    if let savedConfig { try? savedConfig.write(to: configFile, options: .atomic) } // your own settings again
+    press(13, .maskCommand) // ⌘W
+}
+
+// 21. What Tiles costs when nothing is happening. A pass is under 1% of one core.
+func cpuSeconds() -> Double { // ps prints minutes:seconds
+    let parts = shell("ps -o time= -p $(pgrep -x Tiles)").trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":").compactMap { Double($0) }
+    return parts.reduce(0) { $0 * 60 + $1 }
+}
+settle(5)
+let cpuBefore = cpuSeconds()
+settle(20)
+let idle = (cpuSeconds() - cpuBefore) / 20 * 100
+print("INFO memory after closing Settings: \(footprint())")
+check(idle < 1, String(format: "Tiles rests when nothing happens (%.2f%% CPU)", idle))
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 finish(failures == 0 ? 0 : 1)

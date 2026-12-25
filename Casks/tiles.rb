@@ -22,5 +22,9 @@ cask "tiles" do
   zap trash: [
     "~/.config/tiles",
     "~/Library/Application Support/Tiles",
+    "~/Library/Caches/io.github.vannaenae.tiles",
+    "~/Library/HTTPStorages/io.github.vannaenae.tiles",
+    "~/Library/HTTPStorages/io.github.vannaenae.tiles.binarycookies",
+    "~/Library/Preferences/io.github.vannaenae.tiles.plist",
   ]
 end

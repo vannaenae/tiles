@@ -23,6 +23,23 @@ public enum LayoutKind: String, Codable, CaseIterable {
     /// Tiles leaves this display alone.
     case float
 
+    /// One plain sentence for people who have never met a tiling window manager.
+    public var summary: String {
+        switch self {
+        case .dwindle: return "Each new window takes half of the space that's left"
+        case .masterStack: return "One main window on the left, the rest in a column beside it"
+        case .wideMaster: return "One main window on top, the rest in a row below"
+        case .centeredMaster: return "The main window in the middle, the others on both sides"
+        case .columns: return "Side by side, all the same width"
+        case .thirds: return "Three columns; extra windows share the last one"
+        case .rows: return "On top of each other, all the same height"
+        case .grid: return "An even grid"
+        case .monocle: return "One window at a time, each filling the screen"
+        case .scrolling: return "A row wider than the screen that slides to the window you use"
+        case .float: return "Windows stay where you put them"
+        }
+    }
+
     public var displayName: String {
         switch self {
         case .dwindle: return "Dwindle"
@@ -91,7 +108,10 @@ public struct LayoutParameters: Equatable, Codable {
 public enum LayoutEngine {
     /// Computes one frame per window, in window order, inside `area` (the
     /// display's visible frame). Returns an empty array for `.float`.
-    public static func frames(count total: Int, in area: Rect, kind: LayoutKind, parameters p: LayoutParameters = .default) -> [Rect] {
+    /// `aspectRatio` is the whole screen's, when `area` leaves out the Dock and menu bar:
+    /// without it a 16:9 screen with a tall Dock would count as ultrawide.
+    public static func frames(count total: Int, in area: Rect, kind: LayoutKind, parameters p: LayoutParameters = .default,
+                              aspectRatio: Double? = nil) -> [Rect] {
         guard total > 0, kind != .float else { return [] }
         let usable = area.inset(by: max(0, p.outerGap))
         let gap = max(0, p.innerGap)
@@ -99,7 +119,7 @@ public enum LayoutEngine {
         let masterCount = max(1, p.masterCount)
 
         // Ultrawide: a single window is centred rather than stretched.
-        if total == 1, kind != .monocle, isUltrawide(usable, p) {
+        if total == 1, kind != .monocle, isUltrawide(aspectRatio ?? usable.width / max(1, usable.height), p) {
             return [cap(centered(in: usable, widthRatio: p.ultrawideSingleWindowRatio), p.maxTileWidth).integral]
         }
 
@@ -109,38 +129,48 @@ public enum LayoutEngine {
                                           parameters: p, focused: 0, offset: 0).frames
         }
 
-        // Screen full: extra windows stack on the last tile instead of shrinking everything.
-        let count = kind == .monocle ? total : min(total, maxTiles(in: usable, p))
-        let overflow = total - count
+        func tiles(_ count: Int) -> [Rect] {
+            switch kind {
+            case .dwindle:
+                return dwindle(count: count, in: usable, gap: gap, firstRatio: ratio)
+            case .masterStack:
+                return masterStack(count: count, in: usable, gap: gap, ratio: ratio, masterCount: masterCount, vertical: false)
+            case .wideMaster:
+                return masterStack(count: count, in: usable, gap: gap, ratio: ratio, masterCount: masterCount, vertical: true)
+            case .centeredMaster:
+                return centeredMaster(count: count, in: usable, gap: gap, ratio: ratio, masterCount: masterCount)
+            case .columns:
+                return usable.columns(count, gap: gap)
+            case .thirds:
+                return thirds(count: count, in: usable, gap: gap)
+            case .rows:
+                return usable.rows(count, gap: gap)
+            case .grid:
+                return grid(count: count, in: usable, gap: gap)
+            case .monocle:
+                return Array(repeating: usable, count: count)
+            case .scrolling, .float:
+                return []
+            }
+        }
 
-        let frames: [Rect]
-        switch kind {
-        case .dwindle:
-            frames = dwindle(count: count, in: usable, gap: gap, firstRatio: ratio)
-        case .masterStack:
-            frames = masterStack(count: count, in: usable, gap: gap, ratio: ratio, masterCount: masterCount, vertical: false)
-        case .wideMaster:
-            frames = masterStack(count: count, in: usable, gap: gap, ratio: ratio, masterCount: masterCount, vertical: true)
-        case .centeredMaster:
-            frames = centeredMaster(count: count, in: usable, gap: gap, ratio: ratio, masterCount: masterCount)
-        case .columns:
-            frames = usable.columns(count, gap: gap)
-        case .thirds:
-            frames = thirds(count: count, in: usable, gap: gap)
-        case .rows:
-            frames = usable.rows(count, gap: gap)
-        case .grid:
-            frames = grid(count: count, in: usable, gap: gap)
-        case .monocle:
-            frames = Array(repeating: usable, count: count)
-        case .scrolling:
-            frames = []
-        case .float:
-            frames = []
+        // Screen full: extra windows stack on the last tile instead of shrinking everything.
+        var count = kind == .monocle ? total : min(total, maxTiles(in: usable, p))
+        var frames = tiles(count)
+        // Dwindle halves what's left each time, so on a big screen the limit above still ended in
+        // slivers (12 windows on a 27": the last was 27×35). Stop while tiles are still usable.
+        if p.maxTiles == 0, kind != .monocle {
+            while count > 4, frames.contains(where: { $0.width < smallestTile.width || $0.height < smallestTile.height }) {
+                count -= 1
+                frames = tiles(count)
+            }
         }
         let capped = frames.map { cap($0, p.maxTileWidth) }
-        return (capped + Array(repeating: capped[capped.count - 1], count: overflow)).map(\.integral)
+        return (capped + Array(repeating: capped[capped.count - 1], count: total - count)).map(\.integral)
     }
+
+    /// Below this most apps refuse to shrink any further.
+    static let smallestTile = (width: 320.0, height: 220.0)
 
     public static func maxTiles(in area: Rect, _ p: LayoutParameters) -> Int {
         if p.maxTiles > 0 { return p.maxTiles }
@@ -164,9 +194,8 @@ public enum LayoutEngine {
         return [cols[0], cols[1]] + cols[2].rows(count - 2, gap: gap)
     }
 
-    static func isUltrawide(_ area: Rect, _ p: LayoutParameters) -> Bool {
-        guard p.ultrawideAspectRatio > 0, area.height > 0 else { return false }
-        return area.width / area.height >= p.ultrawideAspectRatio
+    static func isUltrawide(_ aspectRatio: Double, _ p: LayoutParameters) -> Bool {
+        p.ultrawideAspectRatio > 0 && aspectRatio >= p.ultrawideAspectRatio
     }
 
     static func centered(in area: Rect, widthRatio: Double) -> Rect {
@@ -227,6 +256,7 @@ public enum LayoutEngine {
             return left.rows(masterCount, gap: gap) + [right]
         }
         // Master centred, stacks on both sides.
+        let gap = min(gap, area.width / 8)
         let masterW = ((area.width - 2 * gap) * ratio).rounded()
         let sideW = ((area.width - 2 * gap - masterW) / 2).rounded()
         let leftCol = Rect(x: area.x, y: area.y, width: sideW, height: area.height)

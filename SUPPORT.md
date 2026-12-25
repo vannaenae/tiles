@@ -27,7 +27,12 @@ brew tap vannaenae/tiles https://github.com/vannaenae/tiles
 brew install --cask vannaenae/tiles/tiles
 ```
 
-**Download.** Get the zip from [Releases](https://github.com/vannaenae/tiles/releases), unzip it and drag `Tiles.app` to Applications. The first time, right-click `Tiles.app`, choose **Open**, then **Open** again. If macOS still refuses, run:
+**Download.** Get the zip from [Releases](https://github.com/vannaenae/tiles/releases), unzip it and drag `Tiles.app` to Applications. Tiles is signed by its developer but not notarized by Apple, so macOS asks you to confirm the first time:
+
+- **macOS 15 or later:** open Tiles and close the warning. Then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **macOS 13 and 14:** right-click `Tiles.app`, choose **Open**, then **Open** again.
+
+The Terminal and Homebrew installs skip this step. If macOS still refuses, run:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Tiles.app
@@ -46,7 +51,8 @@ Tiles doesn't need screen recording. Launch at Login is optional.
 - Press **⌃⌥** + arrow keys to move focus between windows, and **⌃⌥⇧** + arrows to swap them.
 - Press **⌃⌥F** to float or tile the focused window.
 - Open **Open Tiles…** (⌘, from the menu) for the dashboard and settings. Turn on **Launch at login** in **General**.
-- Every setting is also in `~/.config/tiles/config.json`. Choose **Edit Config File…** in the menu to open it.
+- Unplug or plug in a monitor whenever you like. Tiles keeps a separate view for each set of screens and brings the right one back. See **Settings → Setups**.
+- Every setting is also in the file `~/.config/tiles/config.json`, if you prefer editing text.
 
 ## Common fixes
 
@@ -64,36 +70,45 @@ This often happens after you build Tiles from source or switch between install m
 
 - Windows in native full screen are left alone.
 - Tiles tiles the current Space only.
-- Stage Manager should be off.
+- Stage Manager should be off, and so should macOS's own window tiling (System Settings → Desktop & Dock → Windows). The dashboard tells you when either is on.
 - Check whether the window is floating: press **⌃⌥F**, or look at your app rules in **Settings → App Rules**.
 - Check that tiling is on: press **⌃⌥T**, or see **Tiling On** in the menu.
 - Press **⌃⌥R** to retile everything.
 
 ### Windows disappeared
 
-They are probably on another workspace. Press **⌃⌘1** to go back to workspace 1. The menu bar and dashboard show which workspaces hold windows. Turning tiling off or quitting Tiles always brings every window back.
+They are probably on another desktop. Press **⌃⌥1** to go back to desktop 1. The menu bar and dashboard show which desktops hold windows. Turning tiling off or quitting Tiles always brings every window back.
+
+### My windows came back in the wrong place
+
+- Press **⌃⌥Z** to undo, within two minutes and before you move anything else.
+- Arrange them how you want, then press **⌃⌥S**. That view is now kept for these screens and always comes back exactly like that.
+- To go back to **The way I last left it**, change **Comes back** in **Settings → Setups**. The trash button there forgets a setup for screens that aren't connected right now.
+- An app that's closed can't be put back. If you kept this view with **⌃⌥S**, its window goes to its old place the next time the view comes back. Otherwise put it where you want it, and Tiles remembers that.
 
 ### The menu bar says "Config error"
 
 Your config file has a mistake in it, often a missing comma or quote.
 
 1. Open the Tiles menu. The ⚠︎ line shows what went wrong.
-2. Choose **Edit Config File…**, fix that line and save. Tiles reloads the file as soon as you save.
-3. To start over, use **Settings → General → Restore All Defaults…**.
+2. Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.
+3. To start over, delete `~/.config/tiles/config.json` and choose **Restart Tiles** from the Tiles menu.
+
+If you change a setting in the app while the file still has the mistake, Tiles writes a working file and keeps yours beside it, as `config.broken-….json` in `~/.config/tiles`.
 
 ### A shortcut doesn't work
 
-If another app already uses a shortcut, the Tiles menu shows a line such as **⚠︎ ⌃⌥X is taken by another app**.
+If macOS already uses a shortcut, the Tiles menu shows a line such as **⚠︎ ⌃⌥X is used by macOS**. Tiles can't always tell when another app uses the same one.
 
 - Change the Tiles shortcut in **Settings → Shortcuts**, or in the `hotkeys` section of the config file.
 - Or change or quit the other app.
-- Shortcuts use key positions on a US keyboard layout.
+- Shortcuts follow your keyboard: ⌃⌥Z is the key marked Z, on any layout.
 
 ### Updates
 
-- Tiles checks GitHub once a day and shows **Update to Tiles x.y.z…** in the menu when there's a new version.
-- To check now, go to **Settings → General → Updates** and click **Check Now**, then **Install**.
-- Tiles only installs updates signed by the Tiles developer. If a download isn't, Tiles won't install it.
+- Tiles checks GitHub once a day and shows **Install Tiles x.y.z and Reopen** in the menu when there's a new version.
+- To check now, go to **Settings → General → Updates** and click **Check Now**, then **Install Tiles x.y.z**.
+- Tiles only installs updates signed by the Tiles developer. If a download isn't, Tiles won't install it. If the new version can't be put in place, the old one goes back.
 - You can also update by running the Terminal install line again, or with `brew upgrade --cask --greedy tiles`.
 - To turn off automatic checks, switch off **Check for updates automatically** in the same place.
 
@@ -107,7 +122,13 @@ The `tiles` command shows what Tiles is doing, as JSON. The install script and H
 tiles status
 ```
 
-It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, workspace and window count, and a plain-language `problem` if something is wrong. Check it before deciding Tiles is broken.
+If Terminal says the command isn't found, use the copy inside the app:
+
+```bash
+/Applications/Tiles.app/Contents/Resources/tiles status
+```
+
+It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, desktop and window count, and a plain-language `problem` if something is wrong. Check it before deciding Tiles is broken.
 
 ## Report a bug
 
@@ -132,7 +153,7 @@ First, turn off **Launch at login** in **Settings → General** if you turned it
 curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall
 ```
 
-This quits Tiles and removes the app and the `tiles` command. Your settings stay, so delete them too if you want:
+This quits Tiles and removes the app, the `tiles` command and its preferences. Your settings and setups stay, so delete them too if you want:
 
 ```bash
 rm -rf ~/.config/tiles "$HOME/Library/Application Support/Tiles"
@@ -144,14 +165,20 @@ rm -rf ~/.config/tiles "$HOME/Library/Application Support/Tiles"
 brew uninstall --zap --cask tiles
 ```
 
-`--zap` also removes your settings folders.
+`--zap` also removes your settings and setups.
 
 **If you installed by hand:** quit Tiles, drag `Tiles.app` from Applications to the Trash (Bin), then delete `~/.config/tiles` and `~/Library/Application Support/Tiles`.
+
+If you didn't use the Terminal command, clear its preferences too:
+
+```bash
+defaults delete io.github.vannaenae.tiles
+```
 
 Finally, you can remove Tiles from **System Settings → Privacy & Security → Accessibility**.
 
 ## More
 
-- [Privacy Policy](https://i-tilesapp.vercel.app/privacy.html)
-- [Terms of Use](https://i-tilesapp.vercel.app/terms.html)
+- [Privacy Policy](https://the-tiles.vercel.app/privacy.html)
+- [Terms of Use](https://the-tiles.vercel.app/terms.html)
 - [Source code and documentation](https://github.com/vannaenae/tiles)
