@@ -2,9 +2,9 @@
 
 # Tiles Terms of Use
 
-**Effective 10 November 2026**
+**Effective 22 December 2026**
 
-These terms cover the Tiles app and the Tiles website at <https://i-tilesapp.vercel.app/>. Tiles is a SOULSPCE Collective product. In these terms, "we" and "us" means SOULSPCE Collective, and "you" means anyone who uses Tiles or visits the website.
+These terms cover the Tiles app and the Tiles website at <https://the-tiles.vercel.app/>. Tiles is a SOULSPCE Collective product. In these terms, "we" and "us" means SOULSPCE Collective, and "you" means anyone who uses Tiles or visits the website.
 
 ## 1. Agreeing to these terms
 
@@ -24,7 +24,7 @@ Tiles is free. There is no price, no subscription and no in-app purchase.
 
 As the MIT License says, Tiles is provided **"as is", without warranty of any kind**, express or implied. That includes, but is not limited to, any warranty that it is fit for sale (merchantability), fit for a particular purpose, or doesn't infringe anyone's rights.
 
-In plain words: we work hard to make Tiles good, but we can't promise it will work on your Mac, work without errors, or suit what you need. Tiles moves and resizes your windows. Save your work as you would with any app.
+In plain words: we work hard to make Tiles good, but we can't promise it will work on your Mac, work without errors, or suit what you need. Tiles moves and resizes your windows, and puts them back when you plug in or unplug a screen. It can't reopen an app that's closed, and it doesn't save what's inside your windows. Save your work as you would with any app.
 
 ## 4. Limits on our liability
 
@@ -72,19 +72,20 @@ Tiles and its website rely on other companies' services. Their own terms and pri
 - **GitHub.** The source code, releases, downloads, update checks and issue tracker are hosted by GitHub, Inc. under the [GitHub Terms of Service](https://docs.github.com/site-policy/github-terms/github-terms-of-service) and the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 - **Vercel.** The website is hosted by Vercel Inc. under the [Vercel Privacy Policy](https://vercel.com/legal/privacy-policy).
 - **Apple.** Tiles runs on macOS and uses macOS permissions. If you get Tiles from the Mac App Store, Apple's [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (the "Standard EULA") applies to that copy, alongside these terms.
+- **Other window managers.** Tiles warns you when another app or a macOS setting is moving windows too. We don't control what those apps do to your windows.
 - **Homebrew.** If you install Tiles with Homebrew, Homebrew's own terms apply to Homebrew.
 
 We don't control these services and aren't responsible for them.
 
 ## 9. Updates
 
-Tiles can check GitHub for new versions and install them when you choose. You can turn automatic checks off in **Settings → General → Updates**. Tiles only installs an update signed by the Tiles developer.
+Tiles can check GitHub for new versions. It only installs one when you click to install it. You can turn automatic checks off in **Settings → General → Updates**. Tiles only installs an update signed by the Tiles developer, and if it can't put the new version in place it puts the old one back.
 
 We may change Tiles, release new versions, or stop working on it at any time. We don't have to provide updates, fixes or support. Copies of Tiles from the Mac App Store are updated through the App Store.
 
 ## 10. Ending use
 
-You can stop using Tiles at any time by quitting it and deleting it. The [Support page](https://i-tilesapp.vercel.app/support.html#uninstall-tiles) shows how to remove it fully.
+You can stop using Tiles at any time by quitting it and deleting it. The [Support page](https://the-tiles.vercel.app/support.html#uninstall-tiles) shows how to remove it fully.
 
 If you break these terms on the website or in project spaces, we may block or remove your access to them. This doesn't end the rights the MIT License gives you to the software.
 
@@ -102,4 +103,4 @@ We may update these terms. When we do, we will change the effective date at the 
 - Email: <info@soulspcecollective.com>
 - Questions and issues: <https://github.com/vannaenae/tiles/issues>
 
-See also the [Privacy Policy](https://i-tilesapp.vercel.app/privacy.html) and [Support](https://i-tilesapp.vercel.app/support.html).
+See also the [Privacy Policy](https://the-tiles.vercel.app/privacy.html) and [Support](https://the-tiles.vercel.app/support.html).

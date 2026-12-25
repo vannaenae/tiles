@@ -9,41 +9,19 @@
 <link rel="icon" href="img/icon.png">
 <meta property="og:title" content="Support · Tiles">
 <meta property="og:description" content="Install Tiles, allow Accessibility access, fix common problems, report a bug or uninstall.">
-<meta property="og:image" content="img/icon.png">
-<style>
-:root { --accent:#E8643C; --bg:#faf8f6; --card:#fff; --text:#1d1d1f; --sec:#6e6e73; --line:rgba(0,0,0,.08); --screen:rgba(0,0,0,.05); }
-@media (prefers-color-scheme: dark) { :root { --bg:#141416; --card:#1f1f22; --text:#f5f5f7; --sec:#a1a1a6; --line:rgba(255,255,255,.1); --screen:rgba(255,255,255,.06); } }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
-a { color:var(--accent); text-decoration:none; overflow-wrap:anywhere; } a:hover { text-decoration:underline; }
-.wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
-nav { display:flex; align-items:center; gap:12px; padding:18px 0; }
-nav .home { display:flex; align-items:center; gap:12px; color:var(--text); } nav .home:hover { text-decoration:none; }
-nav img { width:32px; height:32px; } nav b { font-size:18px; } nav .sp { flex:1; } nav a.l { color:var(--text); margin-left:20px; font-size:15px; }
-main { max-width:760px; margin:0 auto; padding:40px 0 0; }
-h1 { font-size:clamp(32px,5vw,46px); line-height:1.1; letter-spacing:-.02em; margin:0 0 6px; }
-h2 { font-size:24px; letter-spacing:-.01em; margin:44px 0 10px; }
-h3 { font-size:19px; margin:28px 0 8px; }
-p, li { color:var(--text); } ul, ol { padding-left:22px; } li { margin:4px 0; }
-code { font:.86em ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--screen); border-radius:5px; padding:1px 5px; overflow-wrap:anywhere; }
-pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow:auto; }
-pre code { background:none; padding:0; font-size:14px; overflow-wrap:normal; }
-table { width:100%; border-collapse:collapse; background:var(--card); border-radius:14px; overflow:hidden; border:1px solid var(--line); font-size:15px; margin:16px 0; }
-td, th { padding:11px 14px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; } tr:last-child td { border-bottom:0; }
-th { color:var(--sec); font-weight:600; }
-footer { padding:72px 0 48px; text-align:center; color:var(--sec); font-size:14px; }
-@media (max-width:600px) { nav a.hide { display:none; } td, th { padding:9px 10px; } table { display:block; overflow-x:auto; } }
-</style>
+<meta property="og:image" content="https://the-tiles.vercel.app/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <div class="wrap">
   <nav>
-    <a class="home" href="index.html"><img src="img/icon.png" alt="Tiles home"><b>Tiles</b></a><span class="sp"></span>
-    <a class="l hide" href="support.html">Support</a>
-    <a class="l" href="https://github.com/vannaenae/tiles">GitHub</a>
+    <a class="home" href="./"><img src="img/icon.png" alt=""><b>Tiles</b></a><span class="sp"></span>
+    <a href="how-it-works.html">How it works</a><a href="layouts.html">Layouts</a><a href="features.html">Features</a><a href="faq.html">FAQ</a><a href="support.html" aria-current="page">Support</a>
+    <a class="gh" href="https://github.com/vannaenae/tiles">GitHub</a>
   </nav>
 
-  <main>
+  <main class="doc">
   <h1>Tiles Support</h1>
 <p>Tiles is free and open source, a SOULSPCE Collective product. Support happens in the open, on GitHub.</p>
 <ul>
@@ -59,7 +37,12 @@ footer { padding:72px 0 48px; text-align:center; color:var(--sec); font-size:14p
 <p><strong>Homebrew.</strong></p>
 <pre class="bash"><code>brew tap vannaenae/tiles https://github.com/vannaenae/tiles
 brew install --cask vannaenae/tiles/tiles</code></pre>
-<p><strong>Download.</strong> Get the zip from <a href="https://github.com/vannaenae/tiles/releases">Releases</a>, unzip it and drag <code>Tiles.app</code> to Applications. The first time, right-click <code>Tiles.app</code>, choose <strong>Open</strong>, then <strong>Open</strong> again. If macOS still refuses, run:</p>
+<p><strong>Download.</strong> Get the zip from <a href="https://github.com/vannaenae/tiles/releases">Releases</a>, unzip it and drag <code>Tiles.app</code> to Applications. Tiles is signed by its developer but not notarized by Apple, so macOS asks you to confirm the first time:</p>
+<ul>
+<li><strong>macOS 15 or later:</strong> open Tiles and close the warning. Then go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong>.</li>
+<li><strong>macOS 13 and 14:</strong> right-click <code>Tiles.app</code>, choose <strong>Open</strong>, then <strong>Open</strong> again.</li>
+</ul>
+<p>The Terminal and Homebrew installs skip this step. If macOS still refuses, run:</p>
 <pre class="bash"><code>xattr -dr com.apple.quarantine /Applications/Tiles.app</code></pre>
 <h2 id="allow-accessibility-access">Allow Accessibility access</h2>
 <p>Tiles needs the macOS Accessibility permission to read where your windows are and to move them. On first launch, Tiles asks you to switch it on in <strong>System Settings → Privacy &amp; Security → Accessibility</strong>. Once you do, Tiles starts on its own.</p>
@@ -71,7 +54,8 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <li>Press <strong>⌃⌥</strong> + arrow keys to move focus between windows, and <strong>⌃⌥⇧</strong> + arrows to swap them.</li>
 <li>Press <strong>⌃⌥F</strong> to float or tile the focused window.</li>
 <li>Open <strong>Open Tiles…</strong> (⌘, from the menu) for the dashboard and settings. Turn on <strong>Launch at login</strong> in <strong>General</strong>.</li>
-<li>Every setting is also in <code>~/.config/tiles/config.json</code>. Choose <strong>Edit Config File…</strong> in the menu to open it.</li>
+<li>Unplug or plug in a monitor whenever you like. Tiles keeps a separate view for each set of screens and brings the right one back. See <strong>Settings → Setups</strong>.</li>
+<li>Every setting is also in the file <code>~/.config/tiles/config.json</code>, if you prefer editing text.</li>
 </ul>
 <h2 id="common-fixes">Common fixes</h2>
 <h3 id="accessibility-is-switched-on-but-nothing-moves">Accessibility is switched on, but nothing moves</h3>
@@ -86,32 +70,40 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <ul>
 <li>Windows in native full screen are left alone.</li>
 <li>Tiles tiles the current Space only.</li>
-<li>Stage Manager should be off.</li>
+<li>Stage Manager should be off, and so should macOS's own window tiling (System Settings → Desktop &amp; Dock → Windows). The dashboard tells you when either is on.</li>
 <li>Check whether the window is floating: press <strong>⌃⌥F</strong>, or look at your app rules in <strong>Settings → App Rules</strong>.</li>
 <li>Check that tiling is on: press <strong>⌃⌥T</strong>, or see <strong>Tiling On</strong> in the menu.</li>
 <li>Press <strong>⌃⌥R</strong> to retile everything.</li>
 </ul>
 <h3 id="windows-disappeared">Windows disappeared</h3>
-<p>They are probably on another workspace. Press <strong>⌃⌘1</strong> to go back to workspace 1. The menu bar and dashboard show which workspaces hold windows. Turning tiling off or quitting Tiles always brings every window back.</p>
+<p>They are probably on another desktop. Press <strong>⌃⌥1</strong> to go back to desktop 1. The menu bar and dashboard show which desktops hold windows. Turning tiling off or quitting Tiles always brings every window back.</p>
+<h3 id="my-windows-came-back-in-the-wrong-place">My windows came back in the wrong place</h3>
+<ul>
+<li>Press <strong>⌃⌥Z</strong> to undo, within two minutes and before you move anything else.</li>
+<li>Arrange them how you want, then press <strong>⌃⌥S</strong>. That view is now kept for these screens and always comes back exactly like that.</li>
+<li>To go back to <strong>The way I last left it</strong>, change <strong>Comes back</strong> in <strong>Settings → Setups</strong>. The trash button there forgets a setup for screens that aren't connected right now.</li>
+<li>An app that's closed can't be put back. If you kept this view with <strong>⌃⌥S</strong>, its window goes to its old place the next time the view comes back. Otherwise put it where you want it, and Tiles remembers that.</li>
+</ul>
 <h3 id="the-menu-bar-says-config-error">The menu bar says "Config error"</h3>
 <p>Your config file has a mistake in it, often a missing comma or quote.</p>
 <ol type="1">
 <li>Open the Tiles menu. The ⚠︎ line shows what went wrong.</li>
-<li>Choose <strong>Edit Config File…</strong>, fix that line and save. Tiles reloads the file as soon as you save.</li>
-<li>To start over, use <strong>Settings → General → Restore All Defaults…</strong>.</li>
+<li>Click that line to open the file, fix the mistake and save. Tiles reloads it as soon as you save.</li>
+<li>To start over, delete <code>~/.config/tiles/config.json</code> and choose <strong>Restart Tiles</strong> from the Tiles menu.</li>
 </ol>
+<p>If you change a setting in the app while the file still has the mistake, Tiles writes a working file and keeps yours beside it, as <code>config.broken-….json</code> in <code>~/.config/tiles</code>.</p>
 <h3 id="a-shortcut-doesnt-work">A shortcut doesn't work</h3>
-<p>If another app already uses a shortcut, the Tiles menu shows a line such as <strong>⚠︎ ⌃⌥X is taken by another app</strong>.</p>
+<p>If macOS already uses a shortcut, the Tiles menu shows a line such as <strong>⚠︎ ⌃⌥X is used by macOS</strong>. Tiles can't always tell when another app uses the same one.</p>
 <ul>
 <li>Change the Tiles shortcut in <strong>Settings → Shortcuts</strong>, or in the <code>hotkeys</code> section of the config file.</li>
 <li>Or change or quit the other app.</li>
-<li>Shortcuts use key positions on a US keyboard layout.</li>
+<li>Shortcuts follow your keyboard: ⌃⌥Z is the key marked Z, on any layout.</li>
 </ul>
 <h3 id="updates">Updates</h3>
 <ul>
-<li>Tiles checks GitHub once a day and shows <strong>Update to Tiles x.y.z…</strong> in the menu when there's a new version.</li>
-<li>To check now, go to <strong>Settings → General → Updates</strong> and click <strong>Check Now</strong>, then <strong>Install</strong>.</li>
-<li>Tiles only installs updates signed by the Tiles developer. If a download isn't, Tiles won't install it.</li>
+<li>Tiles checks GitHub once a day and shows <strong>Install Tiles x.y.z and Reopen</strong> in the menu when there's a new version.</li>
+<li>To check now, go to <strong>Settings → General → Updates</strong> and click <strong>Check Now</strong>, then <strong>Install Tiles x.y.z</strong>.</li>
+<li>Tiles only installs updates signed by the Tiles developer. If a download isn't, Tiles won't install it. If the new version can't be put in place, the old one goes back.</li>
 <li>You can also update by running the Terminal install line again, or with <code>brew upgrade --cask --greedy tiles</code>.</li>
 <li>To turn off automatic checks, switch off <strong>Check for updates automatically</strong> in the same place.</li>
 </ul>
@@ -119,7 +111,9 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <h2 id="is-tiles-working">Is Tiles working?</h2>
 <p>The <code>tiles</code> command shows what Tiles is doing, as JSON. The install script and Homebrew add it for you.</p>
 <pre class="bash"><code>tiles status</code></pre>
-<p>It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, workspace and window count, and a plain-language <code>problem</code> if something is wrong. Check it before deciding Tiles is broken.</p>
+<p>If Terminal says the command isn't found, use the copy inside the app:</p>
+<pre class="bash"><code>/Applications/Tiles.app/Contents/Resources/tiles status</code></pre>
+<p>It shows the version, whether Tiles has permission, whether tiling is on, each display's layout, desktop and window count, and a plain-language <code>problem</code> if something is wrong. Check it before deciding Tiles is broken.</p>
 <h2 id="report-a-bug">Report a bug</h2>
 <p>Open an issue at <a href="https://github.com/vannaenae/tiles/issues">https://github.com/vannaenae/tiles/issues</a> and include:</p>
 <ul>
@@ -135,12 +129,14 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
 <p>First, turn off <strong>Launch at login</strong> in <strong>Settings → General</strong> if you turned it on.</p>
 <p><strong>If you installed with Terminal:</strong></p>
 <pre class="bash"><code>curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash -s uninstall</code></pre>
-<p>This quits Tiles and removes the app and the <code>tiles</code> command. Your settings stay, so delete them too if you want:</p>
+<p>This quits Tiles and removes the app, the <code>tiles</code> command and its preferences. Your settings and setups stay, so delete them too if you want:</p>
 <pre class="bash"><code>rm -rf ~/.config/tiles &quot;$HOME/Library/Application Support/Tiles&quot;</code></pre>
 <p><strong>If you installed with Homebrew:</strong></p>
 <pre class="bash"><code>brew uninstall --zap --cask tiles</code></pre>
-<p><code>--zap</code> also removes your settings folders.</p>
+<p><code>--zap</code> also removes your settings and setups.</p>
 <p><strong>If you installed by hand:</strong> quit Tiles, drag <code>Tiles.app</code> from Applications to the Trash (Bin), then delete <code>~/.config/tiles</code> and <code>~/Library/Application Support/Tiles</code>.</p>
+<p>If you didn't use the Terminal command, clear its preferences too:</p>
+<pre class="bash"><code>defaults delete io.github.vannaenae.tiles</code></pre>
 <p>Finally, you can remove Tiles from <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</p>
 <h2 id="more">More</h2>
 <ul>
@@ -151,10 +147,11 @@ brew install --cask vannaenae/tiles/tiles</code></pre>
   </main>
 
   <footer>
-    <strong>Tiles <span data-version>v0.10.1</span></strong> · A SOULSPCE Collective product<br>
-    <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
+    <strong>Tiles <span data-version>v0.11.1</span></strong> · A SOULSPCE Collective product<br>
+    Free and open source under the MIT License · <a href="whats-new.html">What's new</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="https://github.com/vannaenae/tiles">Source on GitHub</a>
   </footer>
 </div>
+<script src="site.js"></script>
 <script src="version.js" defer></script>
 </body>
 </html>

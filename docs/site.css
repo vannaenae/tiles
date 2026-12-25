@@ -1,0 +1,137 @@
+:root { --c:#C8347A; --accent:var(--c); --bg:var(--c); --card:rgba(0,0,0,.12); --text:#fff; --sec:#fff; --line:rgba(255,255,255,.24); --screen:rgba(0,0,0,.14); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+.wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+nav { display:flex; align-items:center; gap:12px; padding:18px 0; }
+nav img { width:32px; height:32px; } nav b { font-size:18px; } nav .sp { flex:1; } nav a { color:var(--text); margin-left:20px; font-size:15px; }
+.hero { text-align:center; padding:56px 0 32px; }
+.hero img.icon { width:104px; height:104px; }
+h1 { font-size:clamp(36px,6vw,60px); line-height:1.05; letter-spacing:-.02em; margin:18px 0 14px; }
+.lede { font-size:clamp(18px,2.4vw,21px); color:var(--sec); max-width:640px; margin:0 auto 28px; }
+.install { display:inline-flex; align-items:center; gap:10px; max-width:100%; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 10px 10px 16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.install code { font:14px ui-monospace, SFMono-Regular, Menlo, monospace; white-space:nowrap; overflow:auto; }
+button { font:inherit; cursor:pointer; border:0; border-radius:8px; }
+.copy { background:var(--accent); color:#fff; padding:7px 14px; font-size:14px; font-weight:600; }
+.sub { margin-top:14px; font-size:14px; color:var(--sec); }
+section { padding:72px 0 0; }
+h2 { font-size:clamp(28px,4vw,40px); letter-spacing:-.015em; text-align:center; margin:0 0 10px; }
+.center { text-align:center; color:var(--sec); max-width:620px; margin:0 auto 32px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:28px 36px; }
+.card { padding:4px 0; }
+.card h3 { margin:0 0 6px; font-size:18px; } .card p { margin:0; color:var(--sec); font-size:15px; }
+table { width:100%; border-collapse:collapse; background:var(--card); border-radius:16px; overflow:hidden; border:1px solid var(--line); font-size:15px; }
+td, th { padding:12px 16px; border-bottom:1px solid var(--line); text-align:left; } tr:last-child td { border-bottom:0; }
+kbd { font:13px ui-monospace, Menlo, monospace; background:var(--screen); border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+footer { padding:72px 0 48px; text-align:center; color:var(--sec); font-size:14px; }
+.btn { display:inline-block; background:var(--accent); color:#fff; font-weight:600; font-size:18px; padding:14px 28px; border-radius:12px; } .btn:hover { text-decoration:none; filter:brightness(1.06); }
+.card ul { margin:0; padding-left:18px; color:var(--sec); font-size:15px; } .card li { margin:4px 0; }
+.why { grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)); } .why h3 { font-size:20px; }
+.faq { max-width:760px; margin:0 auto; } details { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 20px; margin-bottom:10px; }
+summary { font-weight:600; cursor:pointer; } details p { margin:10px 0 0; color:var(--sec); }
+.cta { text-align:center; } .cta .icon { width:84px; height:84px; }
+footer a { margin:0 8px; }
+.slides { display:grid; gap:28px; margin-bottom:28px; }
+/* A slide: one colour with two soft blocks, a heading and real screenshots. */
+.slide { position:relative; isolation:isolate; overflow:hidden; padding:clamp(32px,5vw,56px) clamp(16px,6vw,72px); border-radius:18px; text-align:center; background:var(--s); box-shadow:0 0 0 1px var(--line); }
+.slide::before, .slide::after { content:""; position:absolute; z-index:-1; background:rgba(255,255,255,.05); }
+.slide::before { inset:0 0 70% 38%; border-bottom-left-radius:60px; } .slide::after { inset:22% 64% 0 0; border-top-right-radius:60px; }
+.slide { scroll-margin-top:20px; } .slide h2 { margin:0 0 8px; } .slide p { max-width:640px; margin:0 auto 24px; color:var(--sec); } .slide p:last-child { margin:24px auto 0; }
+.slide img { display:block; width:100%; height:auto; border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.3); }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; } @media (max-width:600px) { .pair { grid-template-columns:1fr; } } .pair figure { margin:0; } figcaption { margin-top:8px; font-size:15px; color:var(--sec); }
+:root { --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-in-out:cubic-bezier(0.77,0,0.175,1); }
+.btn, .copy { transition:transform 140ms var(--ease-out); } .btn:active, .copy:active { transform:scale(.97); }
+.js .reveal { opacity:0; transform:translateY(12px); transition:opacity 500ms var(--ease-out), transform 500ms var(--ease-out); transition-delay:calc(var(--i,0) * 60ms); }
+.js .reveal[data-visible] { opacity:1; transform:none; }
+.tabs { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:5px; margin-bottom:18px; background:var(--screen); border-radius:999px; }
+.tabs button { background:none; color:var(--sec); padding:8px 16px; border-radius:999px; font-size:15px; font-weight:600; transition:background-color 200ms ease, color 200ms ease, transform 140ms var(--ease-out); }
+.tabs button[aria-pressed=true] { background:var(--card); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.12); } .tabs button:active { transform:scale(.97); }
+.strip { overflow:hidden; margin-top:56px; padding:14px 0; border-block:1px solid var(--line); color:var(--sec); font-weight:600; -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
+.strip > div { display:flex; width:max-content; animation:strip 40s linear infinite; } .strip span { padding:0 28px; white-space:nowrap; }
+@keyframes strip { to { transform:translateX(-50%); } }
+@media (hover:hover) and (pointer:fine) { .btn:hover { transform:scale(1.03); } .tabs button:hover { color:var(--text); } }
+.hero > * { animation:rise 600ms var(--ease-out) backwards; } .hero > :nth-child(2) { animation-delay:60ms; } .hero > :nth-child(3) { animation-delay:120ms; } .hero > :nth-child(n+4) { animation-delay:180ms; }
+@keyframes rise { from { opacity:0; transform:translateY(12px); } }
+@media (prefers-reduced-motion:reduce) {
+  .js .reveal { transform:none; transition:opacity 200ms ease; transition-delay:0s; }
+  .hero > * { animation:none; } .strip > div { animation:none; }
+}
+@media (max-width:760px) { nav a:not(.home) { order:2; margin:0 auto 0 0; font-size:14px; padding:6px 0; } nav a.gh { display:none; } .install code { font-size:12px; } }
+nav a.home { display:flex; align-items:center; gap:12px; margin:0; } nav a[aria-current] { color:var(--accent); }
+.page { text-align:center; padding:48px 0 8px; } .page h1 { font-size:clamp(34px,5vw,52px); }
+.more { text-align:center; margin-top:22px; font-weight:600; }
+.play { text-align:center; } .play .tabs { margin-bottom:10px; } .play .row { display:flex; gap:8px; justify-content:center; margin:6px 0 4px; }
+.ghost { background:var(--screen); color:var(--text); }
+.desk { position:relative; margin:18px auto 0; border-radius:12px; overflow:hidden; background:#17181c; box-shadow:0 0 0 1px var(--line); transition:height 350ms var(--ease-out); }
+/* The real menu bar in two halves, so the clock sits on the right on any width. */
+.desk .bar, .menubar { position:absolute; inset:0 0 auto 0; background:#dadada; overflow:hidden; } .bar img, .menubar > img { display:block; height:100%; width:auto; clip-path:inset(0 50% 0 0); }
+.bar::after, .menubar::after { content:""; position:absolute; inset:0 0 0 auto; aspect-ratio:9.5; background:url(img/win-menubar.jpg) right / auto 100%; }
+.win { position:absolute; overflow:hidden; border-radius:7px; background:#fff; box-shadow:0 0 0 .5px rgba(0,0,0,.45), 0 8px 22px rgba(0,0,0,.4); transition:left 350ms var(--ease-out), top 350ms var(--ease-out), width 350ms var(--ease-out), height 350ms var(--ease-out), opacity 200ms ease; }
+/* A window's screenshot always fits its width, so the page inside resizes with the window. */
+.win img { display:block; width:100%; height:auto; clip-path:inset(0 0 3px 0); }
+.win { cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; } .win img { pointer-events:none; }
+.win.focus { outline:2px solid color-mix(in srgb, var(--c) 45%, #fff); }
+.win.drag { transition:none; cursor:grabbing; z-index:5 !important; opacity:.92; box-shadow:0 18px 44px rgba(0,0,0,.55); }
+.win.drop::after { content:""; position:absolute; inset:0; background:color-mix(in srgb, var(--accent) 28%, transparent); }
+.desk:focus-visible { outline:3px solid #fff; outline-offset:-3px; z-index:1; }
+.kinds { max-width:760px; margin:0 auto; } .kinds dt { font-weight:600; margin-top:14px; } .kinds dd { margin:2px 0 0; color:var(--sec); }
+/* A Mac display around a screen: black bezel, silver stand. */
+.mac { position:relative; max-width:1000px; margin:18px auto 64px; padding:10px; border-radius:16px; background:#0c0c0e; }
+.mac::before, .mac::after { content:""; position:absolute; left:50%; transform:translateX(-50%); }
+.mac::before { top:100%; width:20%; height:48px; background:#c9cacf; } .mac::after { top:calc(100% + 48px); width:32%; height:8px; border-radius:6px 6px 0 0; background:#dcdde1; }
+.mac > * { margin-top:0; border-radius:6px; box-shadow:none; }
+.hint { display:inline-block; margin:14px 0 0; padding:10px 18px; border-radius:14px; background:var(--text); color:var(--bg); font-size:15px; transition:background-color 300ms ease, color 300ms ease; animation:rise 500ms var(--ease-out) 700ms backwards; }
+.hint.done { background:none; color:var(--sec); }
+.win.nudge { animation:nudge 900ms var(--ease-in-out) 1600ms 2; } .win.drag { animation:none; }
+@keyframes nudge { 40% { transform:translate(14px,-8px); } }
+@media (prefers-reduced-motion:reduce) { .win, .desk { transition:none; } .hint, .win.nudge { animation:none; } }
+/* The page sits on the pink from the App Store slides: flat colour with two soft blocks. */
+body::before, body::after { content:""; position:fixed; z-index:-1; background:rgba(255,255,255,.05); }
+body::before { inset:0 0 72% 38%; border-bottom-left-radius:80px; } body::after { inset:17% 65% 0 0; border-top-right-radius:80px; }
+a { color:#fff; text-decoration:underline; } nav a, .btn { text-decoration:none; } nav a[aria-current] { color:#fff; text-decoration:underline; text-underline-offset:6px; }
+.btn, .copy, .tabs button[aria-pressed=true] { background:#fff; color:#1d1d1f; } .ghost { background:var(--screen); color:#fff; }
+/* Visitors pick the colour and light or dark (site.js sets --c and data-theme, and remembers them). */
+:root[data-theme=dark] { --bg:color-mix(in srgb, var(--c) 26%, #0b0b0d); --card:rgba(255,255,255,.12); --screen:rgba(255,255,255,.14); --sec:rgba(255,255,255,.92); }
+.slide { --screen:rgba(0,0,0,.14); --sec:#fff; }
+body { transition:background-color 400ms ease; } nav { flex-wrap:wrap; }
+.pick { display:flex; align-items:center; gap:8px; margin-left:20px; } @media (max-width:760px) { .pick { margin-left:0; } }
+.pick button { width:26px; height:26px; padding:0; border-radius:50%; border:2px solid #fff; background:var(--d); transition:transform 140ms var(--ease-out); }
+.pick button[aria-pressed=true] { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px #fff; } .pick button:focus-visible { outline:2px dashed #fff; outline-offset:6px; } .pick button:active { transform:scale(.9); }
+.pick .mode { width:auto; padding:0 12px; border:0; border-radius:999px; background:var(--screen); color:#fff; font-size:13px; font-weight:600; }
+/* The two background blocks drift in slowly, then keep moving. */
+body::before { animation:block-a 2.6s var(--ease-out) backwards, drift-a 16s ease-in-out 2.6s infinite alternate; } body::after { animation:block-b 2.6s var(--ease-out) .3s backwards, drift-b 20s ease-in-out 2.9s infinite alternate; }
+@keyframes drift-a { to { transform:translate(-6%,10%); } } @keyframes drift-b { to { transform:translate(8%,-8%); } }
+@keyframes block-a { from { opacity:0; transform:translate(30%,-60%); } } @keyframes block-b { from { opacity:0; transform:translate(-70%,30%); } }
+/* The playground: each screen at its relative size, centred in a fixed-height space so nothing below jumps. */
+.setup { display:flex; align-items:center; justify-content:center; margin-top:18px; }
+.setup .mac { flex:none; margin:0 0 56px; transition:width 350ms var(--ease-out); }
+.setup .desk { transition:width 350ms var(--ease-out), height 350ms var(--ease-out); background:color-mix(in srgb, var(--c) 45%, #101014); }
+.mac.laptop { border-radius:14px 14px 0 0; }
+.mac.laptop::before { top:100%; width:110%; height:12px; border-radius:0 0 12px 12px; } .mac.laptop::after { top:100%; width:16%; height:5px; border-radius:0 0 6px 6px; background:#a9aab0; }
+@media (prefers-reduced-motion:reduce) { body::before, body::after { animation:none; } .setup .mac, .setup .desk { transition:none; } }
+/* Long text pages: support, terms and privacy (filled from the .md files by scripts/site-pages.py). */
+.doc { max-width:760px; margin:0 auto; padding:40px 0 0; overflow-wrap:break-word; }
+.doc h1 { font-size:clamp(32px,5vw,46px); margin:0 0 6px; } .doc h2 { font-size:24px; text-align:left; margin:44px 0 10px; } .doc h3 { font-size:19px; margin:28px 0 8px; }
+.doc ul, .doc ol { padding-left:22px; } .doc li { margin:4px 0; } .doc td, .doc th { vertical-align:top; } .doc td:first-child { min-width:11em; }
+.doc code, .card code { font:.86em ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--screen); border-radius:5px; padding:1px 5px; } .doc code { overflow-wrap:anywhere; }
+.doc pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow:auto; } .doc pre code { background:none; padding:0; overflow-wrap:normal; }
+/* Home: the headline and download are short, so the live screen shows without scrolling. */
+h1 { text-wrap:balance; } .hero.home { padding:16px 0 0; } .hero.home h1 { margin-top:8px; } .hero.home .lede { max-width:760px; margin-bottom:20px; } .hero.home p { margin-block:0 10px; } .cta .install { margin-top:4px; }
+.play .hint { margin-top:6px; } .play .setup { margin:14px 0 4px; } .tabs button, .play .row .copy, .slide .copy { min-height:44px; }
+@media (max-width:760px) { .tabs { border-radius:26px; } }
+/* Features: two screens that play (features.js). Everything inside is sized from the stage's width. */
+.stage { position:relative; container-type:inline-size; overflow:hidden; }
+.tile { position:absolute; overflow:hidden; border-radius:max(2px,.6cqw); box-shadow:0 0 0 .5px rgba(0,0,0,.45), 0 .4cqw 1.2cqw rgba(0,0,0,.35); transition:left 700ms var(--ease-in-out), top 700ms var(--ease-in-out), width 700ms var(--ease-in-out), height 700ms var(--ease-in-out); }
+.stage .tile img { width:100%; border-radius:0; box-shadow:none; clip-path:inset(0 0 3px 0); }
+.dock { aspect-ratio:1000 / 425; }
+.dock .monitor, .dock .laptop { position:absolute; box-sizing:content-box; border:.8cqw solid #0c0c0e; border-radius:1cqw; background:color-mix(in srgb, var(--s) 45%, #101014); transition:background-color 500ms ease; }
+.dock .monitor { left:1.2cqw; top:.2cqw; width:60cqw; height:33.75cqw; } .dock .laptop { left:67.2cqw; top:19.7cqw; width:30cqw; height:18.75cqw; border-radius:1cqw 1cqw 0 0; }
+.dock .monitor::before, .dock .monitor::after { content:""; position:absolute; left:50%; transform:translateX(-50%); background:#c9cacf; }
+.dock .monitor::before { top:calc(100% + .8cqw); width:12cqw; height:4.6cqw; } .dock .monitor::after { top:calc(100% + 5.4cqw); width:20cqw; height:.8cqw; border-radius:.5cqw .5cqw 0 0; }
+.dock .laptop::after { content:""; position:absolute; left:-1.9cqw; right:-1.9cqw; top:calc(100% + .8cqw); height:1.1cqw; background:#c9cacf; border-radius:0 0 1cqw 1cqw; }
+.dock.unplugged .monitor { background:#000; }
+.slide .mac { max-width:720px; margin:0 auto 24px; width:88%; } .cycle { aspect-ratio:1512 / 945; background:color-mix(in srgb, var(--s) 45%, #101014); }
+.cycle .menubar { height:1.587cqw; } .cycle .menubar img { width:auto; border-radius:0; box-shadow:none; }
+.slide .now { margin:16px auto 10px; font-weight:600; }
+.topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:10px 16px; align-items:start; } .topics details { margin:0; } .topics ul { margin:10px 0 0; padding-left:18px; font-size:15px; } .topics li { margin:4px 0; }
+@media (prefers-reduced-motion:reduce) { .tile, .dock .monitor { transition:none; } }
