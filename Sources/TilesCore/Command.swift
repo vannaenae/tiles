@@ -83,6 +83,57 @@ public enum Command: Equatable {
         }
     }
 
+    /// What it does, in plain words, for the Shortcuts page and the menu.
+    public var title: String {
+        switch self {
+        case .focus(let d): return "Go to the window \(d.phrase)"
+        case .swap(let d): return "Move the window \(d.rawValue)"
+        case .promote: return "Make this the main window"
+        case .setLayout(let k): return "Layout: \(k.displayName)"
+        case .nextLayout: return "Next layout"
+        case .previousLayout: return "Previous layout"
+        case .growMaster: return "Make the main window bigger"
+        case .shrinkMaster: return "Make the main window smaller"
+        case .increaseMasterCount: return "One more main window"
+        case .decreaseMasterCount: return "One fewer main window"
+        case .toggleFloat: return "Float or tile this window"
+        case .toggleTiling: return "Turn tiling on or off"
+        case .retile: return "Tidy up: put every window back in its tile"
+        case .focusNextWindow: return "Go to the next window"
+        case .focusPreviousWindow: return "Go to the previous window"
+        case .moveToNextDisplay: return "Send the window to the next display"
+        case .moveToPreviousDisplay: return "Send the window to the previous display"
+        case .increaseGaps: return "Bigger gaps"
+        case .decreaseGaps: return "Smaller gaps"
+        case .saveScene: return "Save this setup"
+        case .restoreScene: return "Bring this setup back"
+        case .undoRestore: return "Undo bringing a setup back"
+        case .toggleZoom: return "Fill the screen / put it back"
+        case .cycleWidth: return "Change the window's width (Scrolling)"
+        case .centerWindow: return "Centre the window"
+        case .workspace(let n): return "Go to desktop \(n)"
+        case .moveToWorkspace(let n): return "Send the window to desktop \(n)"
+        case .showShortcuts: return "Show the shortcuts"
+        case .findWindow: return "Find a window by name"
+        case .showTour: return "Show the welcome tour"
+        case .zoomIn: return "Zoom in on this window"
+        case .zoomOut: return "Zoom out: see every window"
+        case .toggleNest: return "Shared tile: tabs or side by side"
+        }
+    }
+
+    /// How the Shortcuts page groups them.
+    public static let groups: [(title: String, commands: [Command])] = {
+        let everyday: [Command] = Direction.allCases.map(Command.focus) + Direction.allCases.map(Command.swap)
+            + [.promote, .toggleZoom, .toggleFloat, .focusNextWindow, .focusPreviousWindow, .findWindow, .centerWindow]
+        let layouts: [Command] = [.nextLayout, .previousLayout, .growMaster, .shrinkMaster, .increaseMasterCount, .decreaseMasterCount,
+                                  .increaseGaps, .decreaseGaps, .cycleWidth, .toggleNest, .retile] + LayoutKind.allCases.map(Command.setLayout)
+        let screens: [Command] = [.moveToNextDisplay, .moveToPreviousDisplay, .saveScene, .restoreScene, .undoRestore, .zoomIn, .zoomOut]
+        let desktops = Workspaces.numbers.map(Command.workspace) + Workspaces.numbers.map(Command.moveToWorkspace)
+        return [("Windows", everyday), ("Layouts", layouts), ("Screens and setups", screens), ("Desktops", desktops),
+                ("Tiles", [.toggleTiling, .showShortcuts, .showTour])]
+    }()
+
     public static let all: [Command] =
         Direction.allCases.map(Command.focus) + Direction.allCases.map(Command.swap)
         + LayoutKind.allCases.map(Command.setLayout) + [
@@ -92,11 +143,11 @@ public enum Command: Equatable {
             .moveToPreviousDisplay, .increaseGaps, .decreaseGaps, .saveScene, .restoreScene, .undoRestore, .toggleZoom, .cycleWidth, .centerWindow, .showShortcuts, .findWindow, .showTour, .zoomIn, .zoomOut, .toggleNest,
         ] + Workspaces.numbers.map(Command.workspace) + Workspaces.numbers.map(Command.moveToWorkspace)
 
-    public static var allNames: [String] { all.map(\.name) }
+    public static let allNames: [String] = all.map(\.name)
+    private static let byName = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
 
     public init?(name: String) {
-        let name = name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let match = Command.all.first(where: { $0.name == name }) else { return nil }
+        guard let match = Command.byName[name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)] else { return nil }
         self = match
     }
 }
@@ -136,6 +187,7 @@ public struct Shortcut: Equatable, Hashable, CustomStringConvertible {
             modParts.removeLast()
         }
         guard !keyPart.isEmpty, Shortcut.knownKeys.contains(keyPart) else { return nil }
+        if keyPart == "+" { keyPart = "=" } // the same key
 
         var mods: Modifiers = []
         for m in modParts {
@@ -149,10 +201,20 @@ public struct Shortcut: Equatable, Hashable, CustomStringConvertible {
             default: return nil
             }
         }
-        guard !mods.isEmpty else { return nil }
+        guard Shortcut.isUsable(mods, key: keyPart) else { return nil }
         self.modifiers = mods
         self.key = keyPart
     }
+
+    /// ⇧ alone only goes with function keys: "⇧A" would swallow that capital letter in every app.
+    public static func isUsable(_ modifiers: Modifiers, key: String) -> Bool {
+        if modifiers == .shift { return key.count > 1 && key.hasPrefix("f") }
+        return !modifiers.isEmpty
+    }
+
+    /// What a key is called on the keyboard in use. The app sets this, so tips show the letter
+    /// that's really printed on the key.
+    public static var keyLabel: (String) -> String = { $0.uppercased() }
 
     public var description: String {
         var s = ""
@@ -164,7 +226,7 @@ public struct Shortcut: Equatable, Hashable, CustomStringConvertible {
             "left": "←", "right": "→", "up": "↑", "down": "↓",
             "return": "↩", "space": "Space", "tab": "⇥", "delete": "⌫", "escape": "⎋",
         ]
-        return s + (symbols[key] ?? key.uppercased())
+        return s + (symbols[key] ?? Shortcut.keyLabel(key))
     }
 
     public static let knownKeys: Set<String> = {

@@ -25,8 +25,9 @@ public struct Rect: Equatable {
     public var area: Double { max(0, width) * max(0, height) }
 
     /// Shrinks the rect by `amount` on every side. Never produces negative sizes.
-    public func inset(by d: Double) -> Rect {
-        Rect(x: x + d, y: y + d, width: max(0, width - 2 * d), height: max(0, height - 2 * d))
+    public func inset(by amount: Double) -> Rect {
+        let d = min(amount, max(0, min(width, height)) / 4)
+        return Rect(x: x + d, y: y + d, width: max(0, width - 2 * d), height: max(0, height - 2 * d))
     }
 
     public func contains(x px: Double, y py: Double) -> Bool {
@@ -56,7 +57,7 @@ public struct Rect: Equatable {
 
     /// Splits horizontally (side by side). `ratio` is the share of the left part.
     public func splitColumns(ratio: Double, gap: Double) -> (Rect, Rect) {
-        let r = ratio.clamped(to: 0.05...0.95)
+        let r = ratio.clamped(to: 0.05...0.95), gap = min(gap, width / 4)
         let usable = max(0, width - gap)
         let leftW = (usable * r).rounded()
         let left = Rect(x: x, y: y, width: leftW, height: height)
@@ -66,7 +67,7 @@ public struct Rect: Equatable {
 
     /// Splits vertically (stacked). `ratio` is the share of the top part.
     public func splitRows(ratio: Double, gap: Double) -> (Rect, Rect) {
-        let r = ratio.clamped(to: 0.05...0.95)
+        let r = ratio.clamped(to: 0.05...0.95), gap = min(gap, height / 4)
         let usable = max(0, height - gap)
         let topH = (usable * r).rounded()
         let top = Rect(x: x, y: y, width: width, height: topH)
@@ -77,6 +78,7 @@ public struct Rect: Equatable {
     /// Divides into `count` equal columns separated by `gap`.
     public func columns(_ count: Int, gap: Double) -> [Rect] {
         guard count > 0 else { return [] }
+        let gap = min(gap, width / Double(2 * count)) // huge gaps never eat the windows
         let usable = max(0, width - gap * Double(count - 1))
         var result: [Rect] = []
         var cursor = x
@@ -91,6 +93,7 @@ public struct Rect: Equatable {
     /// Divides into `count` equal rows separated by `gap`.
     public func rows(_ count: Int, gap: Double) -> [Rect] {
         guard count > 0 else { return [] }
+        let gap = min(gap, height / Double(2 * count))
         let usable = max(0, height - gap * Double(count - 1))
         var result: [Rect] = []
         var cursor = y
@@ -111,9 +114,49 @@ extension Comparable {
 
 public enum Direction: String, CaseIterable {
     case left, right, up, down
+
+    var phrase: String {
+        switch self {
+        case .left: return "on the left"
+        case .right: return "on the right"
+        case .up: return "above"
+        case .down: return "below"
+        }
+    }
 }
 
 public enum Geometry {
+    /// `frame`, moved onto the nearest of `areas` if its title bar can't be reached where it is:
+    /// on a monitor that has been unplugged, or parked in a corner.
+    public static func reachable(_ frame: Rect, on areas: [Rect]) -> Rect {
+        let titleBar = Rect(x: frame.x, y: frame.y, width: frame.width, height: min(28, frame.height))
+        if areas.isEmpty || areas.contains(where: { a in
+            let seen = a.intersection(titleBar)
+            return seen.width >= min(100, frame.width) && seen.height >= titleBar.height / 2
+        }) { return frame }
+        let distance: (Rect) -> Double = { a in
+            let dx = a.midX - frame.midX, dy = a.midY - frame.midY
+            return dx * dx + dy * dy
+        }
+        let area = areas.min { distance($0) < distance($1) }!
+        let w = min(frame.width, area.width), h = min(frame.height, area.height)
+        return Rect(x: frame.x.clamped(to: area.x...(area.maxX - w)), y: frame.y.clamped(to: area.y...(area.maxY - h)), width: w, height: h)
+    }
+
+    /// Where to park a window that's on another desktop: a bottom corner of its display, one point
+    /// in sight (macOS pulls back windows that are fully off screen). Of the two corners, the one
+    /// where it shows least on the `others`, so it never peeks out on the monitor next door.
+    /// `full` is the whole screen: with monitors on both sides, going below the Dock hides more.
+    public static func parkingFrame(width: Double, height: Double, area: Rect, full: Rect? = nil, others: [Rect]) -> Rect {
+        let corners = [area, full ?? area].flatMap { screen in
+            [Rect(x: area.maxX - 1, y: screen.maxY - 1, width: width, height: height),
+             Rect(x: area.minX - width + 1, y: screen.maxY - 1, width: width, height: height)]
+        }
+        let shown: (Rect) -> Double = { frame in others.reduce(0) { $0 + $1.intersection(frame).area } }
+        // The first of equals, so a lone display always uses its bottom right corner.
+        return corners.dropFirst().reduce(corners[0]) { shown($1) < shown($0) ? $1 : $0 }
+    }
+
     /// Finds the index of the rect that sits nearest to `rects[index]` in `direction`.
     /// Candidates must lie strictly on that side. Rects that overlap on the
     /// perpendicular axis are preferred, then the closest by edge distance.

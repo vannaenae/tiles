@@ -22,16 +22,25 @@ jobs:
       VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - name: Check version
-        run: '[[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.2.3"; exit 1; }'
+        run: |
+          [[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 1.2.3"; exit 1; }
+          echo "TAG=v${VERSION#v}" >> "$GITHUB_ENV"
       # Third-party actions pinned to exact commits so a moved tag can't change what runs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      # The notes are this version's "What's new" in the README. Missing there or on the website: no release.
+      - name: What's new
+        run: |
+          NEW="$(awk -v v="${TAG#v}" '/^##/ { on = ($1 == "###" && $2 == v); next } on' README.md)"
+          [ -n "$NEW" ] || { echo "Add '### ${TAG#v} · date' to What's new in README.md first"; exit 1; }
+          grep -qF ">${TAG#v} ·" docs/whats-new.html || { echo "Run python3 scripts/site-pages.py first"; exit 1; }
+          { echo "WHATS_NEW<<END_OF_NOTES"; echo "$NEW"; echo "END_OF_NOTES"; } >> "$GITHUB_ENV"
       - name: Test
         run: swift test
 
       # Signs with the Developer ID certificate when it exists, so macOS keeps the
-      # Accessibility permission across updates. Not notarized: first launch is right-click → Open.
+      # Accessibility permission across updates. Not notarized: the first launch by hand needs "Open Anyway".
       - name: Import Developer ID certificate
         if: ${{ env.HAS_CERTIFICATE == 'true' }}
         env:
@@ -49,6 +58,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')"
+          [ -n "$IDENTITY" ] || { echo "The certificate has no valid Developer ID Application identity (expired?)"; exit 1; }
           echo "CODESIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
       - name: Package app
@@ -57,6 +67,8 @@ jobs:
           # Stable names so .../releases/latest/download/<name> always works.
           cp dist/Tiles-*.zip dist/Tiles.zip
           cp scripts/install.sh dist/install.sh
+          # The app and install.sh refuse updates that aren't signed by this team, so never publish one.
+          codesign --verify --deep --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "GQ638955FB"' dist/Tiles.app
 
       # Signing is done: remove the key before any third-party code runs.
       - name: Remove signing keychain
@@ -66,13 +78,16 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          tag_name: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+          tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}
           files: |
             dist/*.zip
             dist/install.sh
           generate_release_notes: true
           body: |
+            ## What's new
+            ${{ env.WHATS_NEW }}
+
             ## Install from Terminal (easiest)
             ```bash
             curl -fsSL https://github.com/vannaenae/tiles/releases/latest/download/install.sh | bash
@@ -82,7 +97,8 @@ jobs:
             ## Install by hand
             1. Download **Tiles-*.zip** below and unzip it.
             2. Drag **Tiles.app** into Applications.
-            3. First launch only: right-click Tiles.app → **Open** → **Open**.
+            3. First launch only: open Tiles, close the warning, then click **Open Anyway** in
+               System Settings → Privacy & Security. (macOS 13 and 14: right-click Tiles.app → **Open** → **Open**.)
                If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/Tiles.app` in Terminal.
             4. Allow Tiles in System Settings → Privacy & Security → Accessibility.
 

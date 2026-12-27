@@ -19,6 +19,7 @@ jobs:
       - name: Build and install
         run: |
           swiftc -O scripts/marketing-keys.swift -o "$RUNNER_TEMP/marketing-keys"
+          clang -fobjc-arc -framework AppKit -framework CoreGraphics scripts/virtual-display.m -o "$RUNNER_TEMP/virtual-display"
           ./scripts/build-app.sh
           cp -R dist/Tiles.app /Applications/
           defaults write io.github.vannaenae.tiles didShowSettings -bool true
@@ -44,7 +45,7 @@ jobs:
         run: brew install displayplacer || echo "displayplacer not available; keeping the default display"
 
       - name: Capture
-        run: MARKETING_CI=1 MARKETING_KEYS="$RUNNER_TEMP/marketing-keys" ./scripts/marketing-shots.sh out
+        run: MARKETING_CI=1 MARKETING_CLAUDE_URL=https://www.apple.com/macos/ MARKETING_KEYS="$RUNNER_TEMP/marketing-keys" MARKETING_MONITOR="$RUNNER_TEMP/virtual-display" ./scripts/marketing-shots.sh out
 
       - name: Publish to the marketing-screenshots branch
         if: ${{ always() }}

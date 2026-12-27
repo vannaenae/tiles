@@ -5,10 +5,15 @@ import TilesCore
 final class StackBadges: NSObject {
     private var panels: [NSPanel] = []
     private var stackIDs: [Int: [WindowID]] = [:]
+    private var last = ""
     var onClick: (([WindowID]) -> Void)?
 
     /// `stacks`: each stacked tile's frame (top-left coordinates) and the windows in it.
     func show(_ stacks: [(frame: Rect, ids: [WindowID])], hex: String) {
+        // Called on every retile; only redraw when a badge has changed.
+        let key = hex + "\(stacks)"
+        guard key != last else { return }
+        last = key
         guard let primaryHeight = NSScreen.screens.first?.frame.height else { return }
         while panels.count < stacks.count { panels.append(makePanel()) }
         for (i, panel) in panels.enumerated() {

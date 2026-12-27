@@ -277,9 +277,10 @@ public struct Config: Codable, Equatable {
     }
 
     /// The version a config file was written by. Files from before versions existed count as 1.
+    /// Tiles always writes every key, so a short file without a version was written by hand: leave that alone.
     public static func fileVersion(_ data: Data) -> Int {
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        return json?["configVersion"] as? Int ?? 1
+        return json?["configVersion"] as? Int ?? (json?["enabled"] == nil ? currentVersion : 1)
     }
 
     /// One-time changes for a file written by an older Tiles.
@@ -291,10 +292,10 @@ public struct Config: Codable, Equatable {
         return config
     }
 
-    /// What to call workspace `number`: its custom name, or "Workspace 3".
+    /// What to call desktop `number`: its custom name, or "Desktop 3".
     public func workspaceName(_ number: Int) -> String {
         let name = (workspaceNames["\(number)"] ?? "").trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? "Workspace \(number)" : name
+        return name.isEmpty ? "Desktop \(number)" : name
     }
 
     public func encoded() throws -> Data {
@@ -303,15 +304,25 @@ public struct Config: Codable, Equatable {
         return try encoder.encode(self)
     }
 
+    /// The entry of `displays` that applies to a display. The exact name first, then the longest
+    /// match, so "LG UltraFine" beats "LG".
+    public func displayKey(matching name: String) -> String? {
+        if displays[name] != nil { return name }
+        let lowered = name.lowercased()
+        return displays.keys.filter { !$0.isEmpty && lowered.contains($0.lowercased()) }
+            .min { ($1.count, $0) < ($0.count, $1) }
+    }
+
+    /// Whether a JSON file is Tiles settings at all. Every setting is optional, so any JSON object
+    /// would load, as nothing but defaults.
+    public static func looksLikeSettings(_ data: Data) -> Bool {
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
+        return json.keys.contains { CodingKeys(rawValue: $0) != nil }
+    }
+
     /// Layout for a display, by explicit name match, then ultrawide detection, then the default.
     public func layoutKind(forDisplayNamed name: String, aspectRatio: Double) -> LayoutKind {
-        let lowered = name.lowercased()
-        // Longest match wins so "LG UltraFine" beats "LG".
-        if let match = displays
-            .filter({ !$0.key.isEmpty && lowered.contains($0.key.lowercased()) })
-            .max(by: { $0.key.count < $1.key.count }) {
-            return match.value
-        }
+        if let key = displayKey(matching: name), let kind = displays[key] { return kind }
         if layout.ultrawideAspectRatio > 0, aspectRatio >= layout.ultrawideAspectRatio {
             return ultrawideLayout
         }
@@ -345,27 +356,33 @@ public struct Config: Codable, Equatable {
 
     /// Defaults merged with user overrides, parsed. Invalid entries are reported, not fatal.
     public func resolvedHotkeys() -> (bindings: [HotkeyBinding], errors: [String]) {
-        var merged = Config.defaultHotkeys
-        for (k, v) in hotkeys { merged[k] = v }
-        var bindings: [HotkeyBinding] = []
         var errors: [String] = []
-        var seen = Set<Shortcut>()
-        for (key, value) in merged.sorted(by: { $0.key < $1.key }) {
-            let v = value.trimmingCharacters(in: .whitespaces).lowercased()
-            if v.isEmpty || v == "none" { continue }
+        // Merged by what a shortcut means, not how it's spelled: "ctrl+opt+h", "alt+ctrl+H" and
+        // "ctrl+alt+h" are one key. The file's entries win over the defaults.
+        var merged = Config.defaultBindings
+        for (key, value) in hotkeys.sorted(by: { $0.key < $1.key }) {
             guard let shortcut = Shortcut(key) else {
                 errors.append("Unknown shortcut \"\(key)\"")
                 continue
             }
-            guard let command = Command(name: v) else {
+            let name = value.trimmingCharacters(in: .whitespaces).lowercased()
+            if name.isEmpty || name == "none" {
+                // Spelled two ways, a command beats "none".
+                if merged[shortcut] == Config.defaultBindings[shortcut] { merged[shortcut] = nil }
+            } else if let command = Command(name: name) {
+                merged[shortcut] = command
+            } else {
                 errors.append("Unknown command \"\(value)\" for \(key)")
-                continue
+                merged[shortcut] = nil
             }
-            guard !seen.contains(shortcut) else { continue }
-            seen.insert(shortcut)
-            bindings.append(HotkeyBinding(shortcut: shortcut, command: command))
         }
-        return (bindings, errors)
+        let bindings = merged.map { (order: $0.key.configString, binding: HotkeyBinding(shortcut: $0.key, command: $0.value)) }
+            .sorted { $0.order < $1.order }
+        return (bindings.map(\.binding), errors)
+    }
+
+    private static let defaultBindings: [Shortcut: Command] = defaultHotkeys.reduce(into: [:]) { result, entry in
+        if let shortcut = Shortcut(entry.key), let command = Command(name: entry.value) { result[shortcut] = command }
     }
 }
 
@@ -412,6 +429,13 @@ extension Shortcut {
 extension Config {
     public func shortcuts(for command: Command) -> [Shortcut] {
         resolvedHotkeys().bindings.filter { $0.command == command }.map(\.shortcut)
+    }
+
+    /// The keys for a command as shown in tips, e.g. "⌃⌥Z". A dash when it has none.
+    /// Arrows are preferred over letters, the way the tour teaches them.
+    public func label(for command: Command) -> String {
+        let all = shortcuts(for: command)
+        return (all.first { ["left", "right", "up", "down"].contains($0.key) } ?? all.first)?.description ?? "–"
     }
 
     /// Makes `shortcut` the only binding for `command` (nil clears it).

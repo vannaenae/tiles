@@ -183,7 +183,8 @@ final class LayoutTests: XCTestCase {
 
     func testScrollingHidesInCornerNextToAnotherDisplay() {
         let r = ScrollingLayout.layout(widths: [0.5, 0.5, 0.5], in: screen, parameters: noGaps, focused: 0, offset: 0, hideRight: true)
-        XCTAssertEqual(r.frames[2].x, screen.maxX - 1)
+        // In the corner away from that display: on its side, the window's body lay across it.
+        XCTAssertEqual(r.frames[2].maxX, screen.minX + 1)
         XCTAssertEqual(r.frames[2].y, screen.maxY - 1)
     }
 
