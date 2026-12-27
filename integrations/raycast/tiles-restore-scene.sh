@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # @raycast.schemaVersion 1
-# @raycast.title Restore Scene
+# @raycast.title Put Windows Back
 # @raycast.mode silent
 # @raycast.packageName Tiles
 # @raycast.icon 🪟

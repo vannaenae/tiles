@@ -85,7 +85,7 @@ final class CommandTests: XCTestCase {
         XCTAssertEqual(s?.modifiers, [.control, .option, .shift])
         XCTAssertEqual(Shortcut("hyper+1")?.modifiers, [.control, .option, .shift, .command])
         XCTAssertEqual(Shortcut("Cmd + Return")?.key, "return")
-        XCTAssertEqual(Shortcut("ctrl+alt++")?.key, "+")
+        XCTAssertEqual(Shortcut("ctrl+alt++"), Shortcut("ctrl+alt+=")) // one key on the keyboard
         XCTAssertNil(Shortcut("left"))           // needs a modifier
         XCTAssertNil(Shortcut("ctrl+banana"))
         XCTAssertNil(Shortcut("super+h"))
@@ -375,6 +375,8 @@ final class LifecycleTests: XCTestCase {
         XCTAssertEqual(UpdatePhase.checked(latest: "0.10.0", current: "0.9.2"), .available(version: "0.10.0"))
         XCTAssertEqual(UpdatePhase.checked(latest: "0.6.0", current: "0.6.0"), .upToDate)
         XCTAssertEqual(UpdatePhase.checked(latest: nil, current: "0.6.0"), .offline)
+        XCTAssertEqual(UpdatePhase.checked(latest: nil, current: "0.6.0", known: "0.7.0"), .available(version: "0.7.0"))
+        XCTAssertEqual(UpdatePhase.checked(latest: "v0.7.0", current: "0.6.0"), .upToDate) // a tag typed as "vv0.7.0"
     }
 
     func testStatusSnapshotExplainsProblemsAndRoundTrips() throws {
@@ -454,7 +456,7 @@ final class SnapAndSearchTests: XCTestCase {
     func testQuieterDefaultsAndMigration() throws {
         XCTAssertEqual(Config.default.outlineColor, "") // no outline unless you ask for one
         // A file from an older Tiles has no version: the outline is switched off once.
-        let old = Data(##"{"outlineColor": "#E8643C", "theme": "pink"}"##.utf8)
+        let old = Data(##"{"enabled": true, "outlineColor": "#E8643C", "theme": "pink"}"##.utf8)
         XCTAssertEqual(Config.fileVersion(old), 1)
         let migrated = try Config.decode(old).migrated(from: 1)
         XCTAssertEqual(migrated.outlineColor, "")
@@ -471,7 +473,7 @@ final class SnapAndSearchTests: XCTestCase {
         let config = try Config.decode(Data(#"{"mode": "snap", "workspaceNames": {"2": "Music"}, "workspaceLayouts": {"2": "columns"}}"#.utf8))
         XCTAssertEqual(config.mode, .snap)
         XCTAssertEqual(config.workspaceName(2), "Music")
-        XCTAssertEqual(config.workspaceName(3), "Workspace 3")
+        XCTAssertEqual(config.workspaceName(3), "Desktop 3")
         XCTAssertEqual(config.workspaceLayouts["2"], .columns)
         XCTAssertEqual(Config.default.mode, .automatic)
         XCTAssertEqual(Config.default.shortcuts(for: .findWindow).map(\.description), ["⌃⌥G"])

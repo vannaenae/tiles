@@ -24,6 +24,7 @@ jobs:
       - name: Build and install
         run: |
           swiftc -O scripts/e2e.swift -o "$RUNNER_TEMP/tiles-e2e"
+          clang -fobjc-arc -framework AppKit -framework CoreGraphics scripts/virtual-display.m -o "$RUNNER_TEMP/virtual-display" || echo "no pretend monitor"
           ./scripts/build-app.sh
           cp -R dist/Tiles.app /Applications/
           defaults write io.github.vannaenae.tiles didShowTour -bool true   # the test opens the tour itself
@@ -55,8 +56,16 @@ jobs:
           sleep 4
           shot 0-before-tiles
 
+          # What an update from 0.11.0 or earlier left behind.
+          left=("$(getconf DARWIN_USER_TEMP_DIR)tiles-update-old" ~/Library/Caches/io.github.vannaenae.tiles ~/Library/HTTPStorages/io.github.vannaenae.tiles)
+          mkdir -p "${left[@]}"
+          touch ~/Library/HTTPStorages/io.github.vannaenae.tiles.binarycookies
           open /Applications/Tiles.app
           sleep 6
+          for f in "${left[@]}" ~/Library/HTTPStorages/io.github.vannaenae.tiles.binarycookies; do
+            [ ! -e "$f" ] || { echo "FAIL Tiles left $f behind"; ls -laR "$f"; exit 1; }
+          done
+          echo "PASS nothing left from an earlier update, and no cookies or cache after the update check"
           shot 1-dwindle
           for layout in columns centered-master grid scrolling; do open -g "tiles://layout-$layout"; shot "2-$layout"; done
           open -g "tiles://cycle-width"; shot 3-scrolling-wider

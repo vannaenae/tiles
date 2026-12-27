@@ -4,36 +4,31 @@ import TilesCore
 
 /// ⌃⌥G: type a few letters, press Return, and you're in that window, wherever it is.
 final class WindowFinder {
-    private var panel: NSPanel?
+    private var panel: PopUpPanel?
     private let model = WindowFinderModel()
     private var monitor: Any?
     var onChoose: ((WindowID) -> Void)?
 
     func toggle(items: [WindowSearch.Item]) {
-        if let panel, panel.isVisible {
-            close()
+        if let panel {
+            panel.close()
             return
         }
-        stopListening()
         model.items = items
         model.query = ""
-        let panel = self.panel ?? makePanel()
+        let panel = PopUpPanel(size: NSSize(width: 520, height: 340), bare: true, content: NSHostingController(
+            rootView: WindowFinderView(model: model, choose: { [weak self] id in self?.choose(id) })))
+        panel.onClose = { [weak self] in self?.closed() }
         self.panel = panel
-        panel.contentViewController = NSHostingController(
-            rootView: WindowFinderView(model: model, choose: { [weak self] id in self?.choose(id) }))
-        panel.setContentSize(NSSize(width: 520, height: 340))
-        panel.center()
-        NSApp.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
         // Arrow keys, Return and Esc drive the list while the text field keeps the typing.
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.panel?.isKeyWindow == true else { return event }
             let results = self.model.results
             switch event.keyCode {
-            case 125: self.model.selection = min(self.model.selection + 1, max(0, results.count - 1))
-            case 126: self.model.selection = max(self.model.selection - 1, 0)
+            case 125: self.select(min(self.model.selection + 1, max(0, results.count - 1)))
+            case 126: self.select(max(self.model.selection - 1, 0))
             case 36, 76: if results.indices.contains(self.model.selection) { self.choose(results[self.model.selection].id) }
-            case 53: self.close()
+            case 53: self.panel?.close()
             default: return event
             }
             return nil
@@ -41,33 +36,24 @@ final class WindowFinder {
     }
 
     private func choose(_ id: WindowID) {
-        close()
+        panel?.close()
         onChoose?(id)
     }
 
-    private func close() {
-        stopListening()
-        panel?.orderOut(nil)
-    }
-
-    private func stopListening() {
+    private func closed() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        panel = nil
+        model.items = []
     }
 
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: true)
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        panel.isMovableByWindowBackground = true
-        panel.isFloatingPanel = true
-        panel.hidesOnDeactivate = true // click anywhere else and it goes away
-        panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            panel.standardWindowButton(button)?.isHidden = true
-        }
-        return panel
+    /// Typing stays in the text field, so VoiceOver has to be told which row the arrows are on.
+    private func select(_ index: Int) {
+        model.selection = index
+        guard NSWorkspace.shared.isVoiceOverEnabled, let panel, model.results.indices.contains(index) else { return }
+        let item = model.results[index]
+        NSAccessibility.post(element: panel, notification: .announcementRequested,
+                             userInfo: [.announcement: "\(item.app), \(item.title)", .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 }
 
@@ -105,9 +91,10 @@ private struct WindowFinderView: View {
                     ScrollView {
                         VStack(spacing: 2) {
                             ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
-                                row(item, selected: index == model.selection)
+                                Button { choose(item.id) } label: { row(item, selected: index == model.selection) }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(index == model.selection ? .isSelected : [])
                                     .id(index)
-                                    .onTapGesture { choose(item.id) }
                             }
                         }
                         .padding(8)

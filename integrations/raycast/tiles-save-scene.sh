@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # @raycast.schemaVersion 1
-# @raycast.title Save Scene
+# @raycast.title Save This Setup
 # @raycast.mode silent
 # @raycast.packageName Tiles
 # @raycast.icon 🪟

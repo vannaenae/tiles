@@ -2,6 +2,7 @@
 //
 //   marketing-keys new-window <url>   ⌘N, then type the URL and press Return (Safari: a new window, not a tab)
 //   marketing-keys dismiss <app name> clicks through first-run sheets (Continue, Not Now...) by button name
+//   marketing-keys click <app name> <text>  clicks the thing with that text, e.g. a page in a sidebar
 //   marketing-keys hide <app name>    hides the app (like ⌘H), so its windows leave the layout
 //
 // Needs Accessibility (to post input events and read other apps' buttons).
@@ -94,6 +95,31 @@ func dismissSheets(of appName: String) {
     print("\(appName) buttons now: \(names.joined(separator: ", "))")
 }
 
+func find(_ text: String, in e: AXUIElement, depth: Int = 0) -> AXUIElement? {
+    if [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].contains(where: { string(e, $0) == text }) { return e }
+    guard depth < 40 else { return nil }
+    var v: CFTypeRef?
+    AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &v)
+    return ((v as? [AXUIElement]) ?? []).lazy.compactMap { find(text, in: $0, depth: depth + 1) }.first
+}
+
+func click(_ text: String, in appName: String) {
+    guard let target = app(named: appName),
+          let hit = find(text, in: AXUIElementCreateApplication(target.processIdentifier)) else { print("no \(text) in \(appName)"); return }
+    var p: CFTypeRef?, s: CFTypeRef?
+    AXUIElementCopyAttributeValue(hit, kAXPositionAttribute as CFString, &p)
+    AXUIElementCopyAttributeValue(hit, kAXSizeAttribute as CFString, &s)
+    guard let p, let s else { return }
+    var origin = CGPoint.zero, size = CGSize.zero
+    AXValueGetValue(p as! AXValue, .cgPoint, &origin)
+    AXValueGetValue(s as! AXValue, .cgSize, &size)
+    let middle = CGPoint(x: origin.x + size.width / 2, y: origin.y + size.height / 2)
+    for kind: CGEventType in [.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: middle, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(80_000)
+    }
+}
+
 let args = CommandLine.arguments.dropFirst()
 switch args.first {
 case "new-window" where args.count == 2:
@@ -105,9 +131,11 @@ case "new-window" where args.count == 2:
     post(36)                        // Return
 case "dismiss" where args.count == 2:
     dismissSheets(of: args[args.startIndex + 1])
+case "click" where args.count == 3:
+    click(args[args.startIndex + 2], in: args[args.startIndex + 1])
 case "hide" where args.count == 2:
     app(named: args[args.startIndex + 1])?.hide()
 default:
-    FileHandle.standardError.write("usage: marketing-keys new-window <url> | dismiss <app name> | hide <app name>\n".data(using: .utf8)!)
+    FileHandle.standardError.write("usage: marketing-keys new-window <url> | dismiss <app name> | click <app name> <text> | hide <app name>\n".data(using: .utf8)!)
     exit(2)
 }

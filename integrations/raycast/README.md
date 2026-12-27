@@ -1,6 +1,6 @@
 # Tiles for Raycast
 
-Raycast script commands for every everyday Tiles action: layouts, scenes, Focus, floating and workspaces.
+Raycast script commands for every everyday Tiles action: layouts, setups, Focus, floating and desktops.
 
 1. In Raycast, open **Settings → Extensions → Script Commands → Add Directories**.
 2. Choose this `integrations/raycast` folder (or copy it anywhere first).

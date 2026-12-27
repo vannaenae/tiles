@@ -8,7 +8,7 @@ import TilesCore
 /// Edits a copy of the config and writes it back shortly after each change.
 final class SettingsModel: ObservableObject {
     @Published var config: Config { didSet { scheduleSave() } }
-    @Published var section: SettingsSection? = .dashboard
+    @Published var section: SettingsSection? = .dashboard { didSet { DispatchQueue.main.async { [weak self] in self?.look() } } }
     @Published var preset = Preset.laptop
     @Published var windowCount = 4
     /// Size for the "Custom" preview, in points.
@@ -29,46 +29,70 @@ final class SettingsModel: ObservableObject {
     }
     @Published var scenes: [SavedScene] = []
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @Published var loginNeedsApproval = SMAppService.mainApp.status == .requiresApproval
+    /// Shortcuts that can't work, and why.
+    @Published var shortcutProblems: [String] = []
+    @Published var conflicts: [Conflict] = []
+    /// The set of screens connected now, and what it's called.
+    @Published var currentSetup = ""
+    @Published var currentTitle = ""
     @Published var trusted = AccessibilityPermission.isTrusted
     @Published var live: [TilingManager.DisplayStatus] = []
-    @Published var lastSaved: Date?
+    /// How the last save went. Nil until something changes.
+    @Published var saved: Bool?
     @Published var profiles: [String] = []
 
-    let perform: (Command) -> Void
-    let saveScene: (String) -> Void
-    let setLayout: (LayoutKind, String) -> Void
-    let showWorkspace: (Int, String) -> Void
     let updater: Updater
-    private let status: () -> [TilingManager.DisplayStatus]
+    private let manager: TilingManager
     private let store: ConfigStore
     private var saveWork: DispatchWorkItem?
     private var liveTimer: Timer?
+    private var scenesModified: Date?
 
-    init(store: ConfigStore,
-         perform: @escaping (Command) -> Void,
-         saveScene: @escaping (String) -> Void,
-         setLayout: @escaping (LayoutKind, String) -> Void,
-         showWorkspace: @escaping (Int, String) -> Void,
-         status: @escaping () -> [TilingManager.DisplayStatus],
-         updater: Updater) {
+    init(store: ConfigStore, manager: TilingManager, updater: Updater) {
         self.store = store
+        self.manager = manager
         self.updater = updater
-        self.showWorkspace = showWorkspace
-        self.perform = perform
-        self.saveScene = saveScene
-        self.setLayout = setLayout
-        self.status = status
         self.config = store.config
         reloadScenes()
         reloadProfiles()
-        live = status()
-        // The dashboard follows windows as they open, close and move.
-        liveTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            let live = self.status(), trusted = AccessibilityPermission.isTrusted
+        look()
+        // The page you're on follows along as windows, screens and setups change.
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.look() }
+        liveTimer?.tolerance = 0.3
+    }
+
+    private func look() {
+        let trusted = AccessibilityPermission.isTrusted
+        if trusted != self.trusted { self.trusted = trusted }
+        switch section ?? .dashboard {
+        case .dashboard:
+            let live = manager.status(), conflicts = Conflict.current()
             if live != self.live { self.live = live }
-            if trusted != self.trusted { self.trusted = trusted }
+            if conflicts != self.conflicts { self.conflicts = conflicts }
+        case .scenes:
+            let current = SceneStore.fingerprint(displayIDs: Display.current().map(\.id))
+            if current != currentSetup || modified(TilingManager.scenesURL) != scenesModified { reloadScenes() }
+        default: break
         }
+    }
+
+    /// The window is closing: save what's still waiting and stop looking.
+    func close() {
+        if let work = saveWork {
+            work.perform()
+            work.cancel()
+        }
+        saveWork = nil
+        liveTimer?.invalidate()
+    }
+
+    func perform(_ command: Command) { manager.perform(command) }
+    func setLayout(_ kind: LayoutKind, _ display: String) { manager.setLayout(kind, for: display) }
+    func showWorkspace(_ number: Int, _ display: String) { manager.showWorkspace(number, on: display) }
+
+    private func modified(_ url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
     deinit { liveTimer?.invalidate() }
@@ -88,15 +112,41 @@ final class SettingsModel: ObservableObject {
     }
 
     func saveProfile(_ name: String) {
-        guard !name.trimmingCharacters(in: .whitespaces).isEmpty, let data = try? config.encoded() else { return }
-        try? FileManager.default.createDirectory(at: Self.profilesDirectory, withIntermediateDirectories: true)
-        try? data.write(to: Self.profileURL(name), options: .atomic)
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        trying {
+            try FileManager.default.createDirectory(at: Self.profilesDirectory, withIntermediateDirectories: true)
+            try config.encoded().write(to: Self.profileURL(name), options: .atomic)
+        }
         reloadProfiles()
     }
 
     func applyProfile(_ name: String) {
-        guard let data = try? Data(contentsOf: Self.profileURL(name)), let loaded = try? Config.decode(data) else { return }
-        config = loaded
+        trying { replaceSettings(with: try Config.decode(Data(contentsOf: Self.profileURL(name)))) }
+    }
+
+    /// The settings being replaced are kept as a profile, so this can always be undone.
+    private func replaceSettings(with new: Config) {
+        saveProfile(NSLocalizedString("Before last change", comment: "Profile name"))
+        save(new)
+    }
+
+    /// Saves right away, even if nothing looks different: with a mistake in the settings file Tiles already
+    /// runs on its last good settings, and only saving replaces the file.
+    func save(_ new: Config) {
+        config = new
+        store.update { $0 = new }
+        saved = store.lastError == nil
+    }
+
+    private func trying(_ work: () throws -> Void) {
+        do { try work() } catch { tell(NSLocalizedString("That didn't work", comment: "Alert"), error.localizedDescription) }
+    }
+
+    private func tell(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.runModal()
     }
 
     func deleteProfile(_ name: String) {
@@ -108,16 +158,23 @@ final class SettingsModel: ObservableObject {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "Tiles Settings.json"
         panel.allowedContentTypes = [.json]
-        guard panel.runModal() == .OK, let url = panel.url, let data = try? config.encoded() else { return }
-        try? data.write(to: url, options: .atomic)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        trying { try config.encoded().write(to: url, options: .atomic) }
     }
 
     func importSettings() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
-        guard panel.runModal() == .OK, let url = panel.url,
-              let data = try? Data(contentsOf: url), let loaded = try? Config.decode(data) else { return }
-        config = loaded
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        trying {
+            let data = try Data(contentsOf: url)
+            guard Config.looksLikeSettings(data) else {
+                tell(NSLocalizedString("This isn't a Tiles settings file", comment: "Alert"),
+                     NSLocalizedString("Nothing was changed. Choose a file you saved with Export Settings.", comment: "Alert"))
+                return
+            }
+            replaceSettings(with: try Config.decode(data))
+        }
     }
 
     private func scheduleSave() {
@@ -126,7 +183,7 @@ final class SettingsModel: ObservableObject {
             guard let self, self.config != self.store.config else { return }
             let config = self.config
             self.store.update { $0 = config }
-            self.lastSaved = Date()
+            self.saved = self.store.lastError == nil
         }
         saveWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
@@ -134,41 +191,55 @@ final class SettingsModel: ObservableObject {
 
     var accent: Color { Color(nsColor: NSColor(hex: config.theme.hex) ?? .controlAccentColor) }
 
-    /// Switching theme recolours the focus outline too, unless it's off.
+    /// Switching theme recolours the focus outline too, unless it's off or a colour you picked yourself.
     func setTheme(_ theme: Theme) {
+        let follows = config.outlineColor.caseInsensitiveCompare(config.theme.hex) == .orderedSame
         config.theme = theme
-        if !config.outlineColor.isEmpty { config.outlineColor = theme.hex }
+        if follows { config.outlineColor = theme.hex }
     }
 
     func setLaunchAtLogin(_ on: Bool) {
-        let service = SMAppService.mainApp
-        try? on ? service.register() : service.unregister()
-        launchAtLogin = service.status == .enabled
+        AppDelegate.setLaunchAtLogin(on)
+        checkLogin()
     }
 
-    struct SavedScene: Identifiable {
+    func checkLogin() {
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+        loginNeedsApproval = SMAppService.mainApp.status == .requiresApproval
+    }
+
+    struct SavedScene: Identifiable, Equatable {
         let id: String
         var scene: TilesCore.Scene
-        var windowCount: Int { scene.displays.values.reduce(0) { $0 + $1.apps.count } }
     }
 
     func reloadScenes() {
+        currentSetup = SceneStore.fingerprint(displayIDs: Display.current().map(\.id))
+        currentTitle = manager.setupTitle
         scenes = SceneStore.load(from: TilingManager.scenesURL).scenes
             .map { SavedScene(id: $0.key, scene: $0.value) }
-            .sorted { $0.scene.savedAt > $1.scene.savedAt }
+            // The one in use first, then the latest.
+            .sorted { ($0.id == currentSetup ? 1 : 0, $0.scene.savedAt) > ($1.id == currentSetup ? 1 : 0, $1.scene.savedAt) }
+        scenesModified = modified(TilingManager.scenesURL)
     }
 
-    func renameScene(_ id: String, to name: String) {
+    func renameScene(_ id: String, to name: String) { changeScenes { $0.rename(id, to: name) } }
+    func lockScene(_ id: String, _ on: Bool) { changeScenes { $0.lock(id, on) } }
+
+    private func changeScenes(_ change: (inout SceneStore) -> Void) {
         var store = SceneStore.load(from: TilingManager.scenesURL)
-        store.rename(id, to: name)
-        try? store.write(to: TilingManager.scenesURL)
+        change(&store)
+        trying { try store.write(to: TilingManager.scenesURL) }
         reloadScenes()
     }
 
     func deleteScene(_ id: String) {
-        var store = SceneStore.load(from: TilingManager.scenesURL)
-        store.scenes[id] = nil
-        try? store.write(to: TilingManager.scenesURL)
+        manager.forgetSetup(id)
+        reloadScenes()
+    }
+
+    func saveScene() {
+        manager.saveScene()
         reloadScenes()
     }
 
@@ -189,7 +260,7 @@ final class SettingsModel: ObservableObject {
 }
 
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case dashboard, general, layouts, spacing, appearance, mouse, scenes, shortcuts, rules, profiles, about
+    case dashboard, scenes, general, layouts, spacing, appearance, mouse, shortcuts, rules, profiles, about
     var id: String { rawValue }
 
     var title: String { NSLocalizedString(englishTitle, comment: "Sidebar section") }
@@ -203,7 +274,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .spacing: return "Gaps & Sizing"
         case .appearance: return "Appearance"
         case .mouse: return "Mouse"
-        case .scenes: return "Scenes"
+        case .scenes: return "Setups"
         case .shortcuts: return "Shortcuts"
         case .rules: return "App Rules"
         case .about: return "About"
@@ -248,7 +319,7 @@ struct SettingsView: View {
                 case .spacing: SpacingPane(model: model)
                 case .appearance: AppearancePane(model: model)
                 case .mouse: MousePane(model: model)
-                case .scenes: ScenesPane(model: model)
+                case .scenes: SetupsPane(model: model)
                 case .shortcuts: ShortcutsPane(model: model)
                 case .rules: RulesPane(model: model)
                 case .about: AboutPane(model: model)
@@ -256,7 +327,7 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .navigationTitle((model.section ?? .general).title)
-            .navigationSubtitle(model.lastSaved == nil ? "" : "All changes saved")
+            .navigationSubtitle(model.saved == nil ? "" : model.saved == true ? "All changes saved" : "Couldn't save your changes")
         }
         .frame(minWidth: 820, minHeight: 580)
         .tint(model.accent)
@@ -288,13 +359,20 @@ private struct GeneralPane: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text(LocalizedStringKey(model.config.mode == .snap
+                Footnote(LocalizedStringKey(model.config.mode == .snap
                      ? "Windows stay where you put them. Drag one to a screen edge or corner to snap it to half, a quarter or the whole screen, or use ⌃⌥ + arrows."
                      : "Every window is fitted into the layout as it opens, and the rest make room."))
             }
             Section {
                 Toggle("Tile windows automatically", isOn: $model.config.enabled)
                 Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                if model.loginNeedsApproval {
+                    HStack {
+                        Text("macOS is holding this back until you allow Tiles in Login Items.").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                }
                 LabeledContent("Accessibility access") {
                     if model.trusted {
                         Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -311,7 +389,7 @@ private struct GeneralPane: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text("You can also open Tiles any time from Spotlight or Finder.")
+                Footnote("You can also open Tiles any time from Spotlight or Finder.")
             }
             Section("Windows") {
                 Picker("New windows open", selection: $model.config.newWindowPlacement) {
@@ -341,6 +419,7 @@ private struct GeneralPane: View {
                             .buttonStyle(.borderedProminent)
                     } else {
                         Button("Check Now") { model.updater.check() }
+                            .disabled(!model.updater.phase.canCheck)
                     }
                 }
             }
@@ -348,13 +427,13 @@ private struct GeneralPane: View {
                 Button("Show the Welcome Tour") { model.perform(.showTour) }
                 Button("Restore All Defaults…", role: .destructive) { confirmReset = true }
             } footer: {
-                Text("Your settings save automatically the moment you change them.")
+                Footnote("Your settings save automatically the moment you change them.")
             }
         }
         .confirmationDialog("Restore all settings to their defaults?", isPresented: $confirmReset) {
-            Button("Restore Defaults", role: .destructive) { model.config = .default }
+            Button("Restore Defaults", role: .destructive) { model.save(.default) }
         }
-        .onAppear { model.trusted = AccessibilityPermission.isTrusted }
+        .onAppear { model.checkLogin() }
     }
 }
 
@@ -366,15 +445,19 @@ private struct LayoutsPane: View {
             Section {
                 PreviewPanel(model: model)
             }
-            Section("Default layout") {
+            Section {
                 LayoutGrid(selection: $model.config.defaultLayout, model: model)
+            } header: {
+                Text("Default layout")
+            } footer: {
+                Footnote(LocalizedStringKey(model.config.defaultLayout.summary))
             }
             Section {
                 Picker("Ultrawide layout", selection: $model.config.ultrawideLayout) {
                     ForEach(LayoutKind.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
             } footer: {
-                Text("Used automatically on displays at least \(String(format: "%.1f", model.config.layout.ultrawideAspectRatio))× wider than tall.")
+                Footnote("Used automatically on displays at least \(String(format: "%.1f", model.config.layout.ultrawideAspectRatio))× wider than tall.")
             }
             Section {
                 ForEach(1...5, id: \.self) { n in
@@ -383,7 +466,7 @@ private struct LayoutsPane: View {
                         TextField("Name", text: Binding(
                             get: { model.config.workspaceNames["\(n)"] ?? "" },
                             set: { model.config.workspaceNames["\(n)"] = $0.isEmpty ? nil : $0 }
-                        ), prompt: Text("Workspace \(n)"))
+                        ), prompt: Text("Desktop \(n)"))
                         .labelsHidden()
                         Picker("Layout", selection: Binding<LayoutKind?>(
                             get: { model.config.workspaceLayouts["\(n)"] },
@@ -400,13 +483,19 @@ private struct LayoutsPane: View {
             } header: {
                 Text("Desktops")
             } footer: {
-                Text("Give a desktop a name and its own layout, like \"Music\" in Columns. ⌃⌥ + its number takes you there. Each desktop also remembers the layout you last used on it.")
+                Footnote("Give a desktop a name and its own layout, like \"Music\" in Columns. ⌃⌥ + its number takes you there. Each desktop also remembers the layout you last used on it.")
             }
             Section("Connected displays") {
                 ForEach(Display.current(), id: \.id) { display in
                     Picker(display.name, selection: Binding<LayoutKind?>(
-                        get: { model.config.displays[display.name] },
-                        set: { model.config.displays[display.name] = $0 }
+                        get: { model.config.displayKey(matching: display.name).flatMap { model.config.displays[$0] } },
+                        set: { kind in
+                            var displays = model.config.displays
+                            // "Automatic" also has to clear a shorter name that matches, like "LG".
+                            if kind == nil, let key = model.config.displayKey(matching: display.name) { displays[key] = nil }
+                            displays[display.name] = kind
+                            model.config.displays = displays
+                        }
                     )) {
                         Text("Automatic").tag(LayoutKind?.none)
                         Divider()
@@ -433,7 +522,7 @@ private struct SpacingPane: View {
                 Stepper("Windows in main area: \(model.config.layout.masterCount)", value: $model.config.layout.masterCount, in: 1...6)
             }
             Section {
-                slider("Width cap", $model.config.layout.maxTileWidth, 0...4000, 100) { $0 == 0 ? "Off" : "\(Int($0)) pt" }
+                slider("Widest a window can get", $model.config.layout.maxTileWidth, 0...4000, 100) { $0 == 0 ? "Off" : "\(Int($0)) pt" }
                 slider("New window width (Scrolling)", $model.config.layout.scrollWidth, 0.2...1, 0.05) { "\(Int($0 * 100))% of the screen" }
                 slider("Lone window on ultrawide", $model.config.layout.ultrawideSingleWindowRatio, 0.3...1, 0.05) { "\(Int($0 * 100))% wide" }
                 Stepper("Tiles per display: \(model.config.layout.maxTiles == 0 ? "Automatic" : "\(model.config.layout.maxTiles)")",
@@ -441,16 +530,18 @@ private struct SpacingPane: View {
             } header: {
                 Text("Big and small screens")
             } footer: {
-                Text("When a display is full, new windows stack on the last tile. Press ⌃⌥N to flip through a stack.")
+                Footnote("When a display is full, new windows share the last tile. \(model.config.label(for: .focusNextWindow)) flips through them.")
             }
         }
     }
 
-    private func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double,
+    private func slider(_ title: LocalizedStringKey, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double,
                         format: @escaping (Double) -> String) -> some View {
         LabeledContent {
             HStack {
                 Slider(value: value, in: range, step: step)
+                    .accessibilityLabel(Text(title))
+                    .accessibilityValue(format(value.wrappedValue))
                 Text(format(value.wrappedValue)).monospacedDigit().foregroundStyle(.secondary).frame(width: 90, alignment: .trailing)
             }
         } label: {
@@ -487,7 +578,7 @@ private struct AppearancePane: View {
                     ColorPicker("Outline colour", selection: outlineColor, supportsOpacity: false)
                 }
             } footer: {
-                Text("A border around the focused tiled window, so you always know where your keystrokes go. It follows the theme unless you pick a colour.")
+                Footnote("A border around the focused tiled window, so you always know where your keystrokes go. It follows the theme unless you pick a colour.")
             }
             Section { PreviewPanel(model: model) }
         }
@@ -509,6 +600,7 @@ private struct AppearancePane: View {
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(selected ? color : Color.secondary.opacity(0.25), lineWidth: selected ? 2 : 1))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var outlineColor: Binding<Color> {
@@ -533,7 +625,7 @@ private struct MousePane: View {
                 Toggle("Resizing a window moves the split", isOn: $model.config.resizeToAdjustRatio)
                 Toggle("Animate windows into place", isOn: $model.config.animateWindows)
             } footer: {
-                Text("Drag a window to another display to move it there. Hold ⌥ (Option) while dropping to stack it with the window underneath; drag it out again to unstack. Other resizes snap back to the grid.")
+                Footnote("Drag a window to another display to move it there. Hold ⌥ (Option) while dropping to stack it with the window underneath; drag it out again to unstack. Other resizes snap back to the grid.")
             }
             Section {
                 Text("Hold ⌃⌥ and scroll, or swipe sideways on the trackpad, to slide the strip.")
@@ -545,90 +637,13 @@ private struct MousePane: View {
     }
 }
 
-private struct ScenesPane: View {
-    @ObservedObject var model: SettingsModel
-    @State private var name = ""
+/// The explanation under a group. It starts where the group does; macOS puts these at the right edge.
+struct Footnote: View {
+    private let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Restore scenes when displays change", isOn: $model.config.autoRestoreScenes)
-                HStack {
-                    TextField("Scene name, e.g. Desk or Laptop", text: $name)
-                        .onSubmit(save)
-                    Button("Save Current Scene", action: save)
-                    Button("Restore Now") { model.perform(.restoreScene) }
-                }
-            } footer: {
-                Text("A scene is the layout and app order for one combination of displays. Tiles saves it as you work and brings it back when you dock. It stores app identifiers only, never window titles.")
-            }
-            Section {
-                if model.scenes.isEmpty {
-                    Text("None yet. Arrange some windows and Tiles saves the scene a few seconds later.").foregroundStyle(.secondary)
-                }
-                ForEach(model.scenes) { saved in
-                    SceneRow(model: model, saved: saved)
-                }
-            } header: {
-                Text("Saved scenes")
-            } footer: {
-                if !model.scenes.isEmpty {
-                    Text("Click a name to change it. Press Return to keep it.")
-                }
-            }
-        }
-        .onAppear { model.reloadScenes() }
-    }
-
-    private func save() {
-        // A blank field keeps the scene's current name.
-        if name.trimmingCharacters(in: .whitespaces).isEmpty {
-            model.perform(.saveScene)
-        } else {
-            model.saveScene(name)
-        }
-        name = ""
-        model.reloadScenes()
-    }
-}
-
-/// One saved scene with an editable name. Saves on Return or when the field loses focus.
-private struct SceneRow: View {
-    @ObservedObject var model: SettingsModel
-    let saved: SettingsModel.SavedScene
-    @State private var draft = ""
-    @FocusState private var editing: Bool
-
-    private var summary: String {
-        "\(saved.scene.displays.count) display\(saved.scene.displays.count == 1 ? "" : "s") · \(saved.windowCount) windows"
-    }
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                TextField("Name", text: $draft, prompt: Text("Untitled · \(summary)"))
-                    .labelsHidden()
-                    .textFieldStyle(.plain)
-                    .font(.body.weight(.medium))
-                    .focused($editing)
-                    .onSubmit(commit)
-                    .onChange(of: editing) { if !$0 { commit() } }
-                Text(summary + " · " + saved.scene.displays.values.map(\.layout.displayName).joined(separator: " + "))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(saved.scene.savedAt, style: .relative).font(.caption).foregroundStyle(.secondary)
-            Button(role: .destructive) { model.deleteScene(saved.id) } label: { Image(systemName: "trash") }
-                .buttonStyle(.borderless)
-                .help("Delete this scene")
-        }
-        .onAppear { draft = saved.scene.name ?? "" }
-        .onChange(of: saved.scene.name) { if !editing { draft = $0 ?? "" } }
-    }
-
-    private func commit() {
-        guard draft != (saved.scene.name ?? "") else { return }
-        model.renameScene(saved.id, to: draft)
+        Text(text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -637,30 +652,40 @@ private struct ShortcutsPane: View {
 
     var body: some View {
         Form {
-            Section {
-                ForEach(Command.all, id: \.name) { command in
-                    LabeledContent(title(command)) {
-                        ShortcutRecorder(shortcuts: model.config.shortcuts(for: command)) { model.config.bind($0, to: command) }
+            if !model.shortcutProblems.isEmpty {
+                Section {
+                    ForEach(model.shortcutProblems, id: \.self) { Label($0, systemImage: "exclamationmark.triangle") }
+                }
+            }
+            let shortcuts = Dictionary(grouping: model.config.resolvedHotkeys().bindings, by: { $0.command.name })
+            ForEach(Command.groups.indices, id: \.self) { index in
+                let group = Command.groups[index]
+                Section(LocalizedStringKey(group.title)) {
+                    ForEach(group.commands, id: \.name) { command in
+                        LabeledContent(LocalizedStringKey(command.title)) {
+                            ShortcutRecorder(title: command.title, shortcuts: (shortcuts[command.name] ?? []).map(\.shortcut)) {
+                                model.config.bind($0, to: command)
+                            }
+                        }
                     }
                 }
-            } footer: {
-                Text("Click a shortcut, then press the new keys. Esc cancels. Every command also works as a tiles:// link.")
             }
             Section {
                 Button("Reset All Shortcuts") { model.config.hotkeys = [:] }
+            } footer: {
+                Footnote("Click a shortcut, then press the new keys. Esc cancels. Every command also works as a tiles:// link.")
             }
         }
-    }
-
-    private func title(_ command: Command) -> String {
-        if case .setLayout(let kind) = command { return "Layout: \(kind.displayName)" }
-        let words = command.name.replacingOccurrences(of: "-", with: " ")
-        return words.prefix(1).uppercased() + words.dropFirst()
+        // Clicking away stops listening: Tiles' own shortcuts are off while it does.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in ShortcutRecorder.stopCurrent?() }
     }
 }
 
 private struct RulesPane: View {
     @ObservedObject var model: SettingsModel
+    /// The rule whose app is being typed. It stays a text field until you're done: "com.apple.Safari"
+    /// may be the start of something longer.
+    @FocusState private var typing: Int?
 
     var body: some View {
         Form {
@@ -671,19 +696,28 @@ private struct RulesPane: View {
                 ForEach(Array(model.config.rules.enumerated()), id: \.offset) { index, rule in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            TextField("App or bundle ID", text: text(index, \.app))
+                            if typing != index, let app = AppInfo.find(rule.app) {
+                                Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
+                                Text(app.name).fontWeight(.medium).help(rule.app ?? "")
+                                Spacer()
+                            } else {
+                                TextField("App or bundle ID", text: text(index, \.app)).focused($typing, equals: index)
+                            }
                             TextField("Title contains (optional)", text: text(index, \.titleContains))
-                            Button(role: .destructive) { model.config.rules.remove(at: index) } label: { Image(systemName: "minus.circle") }
+                            Button(role: .destructive) {
+                                if model.config.rules.indices.contains(index) { model.config.rules.remove(at: index) }
+                            } label: { Image(systemName: "minus.circle") }
                                 .buttonStyle(.borderless)
+                                .accessibilityLabel("Delete this rule")
                         }
                         HStack(spacing: 16) {
                             Toggle("Float", isOn: Binding(
                                 get: { rule.float ?? false },
-                                set: { model.config.rules[index].float = $0 }
+                                set: { on in edit(index) { $0.float = on } }
                             ))
                             Picker("Open on", selection: Binding<String>(
                                 get: { rule.display ?? "" },
-                                set: { model.config.rules[index].display = $0.isEmpty ? nil : $0 }
+                                set: { name in edit(index) { $0.display = name.isEmpty ? nil : name } }
                             )) {
                                 Text("Any display").tag("")
                                 ForEach(displayNames(including: rule.display), id: \.self) { Text($0).tag($0) }
@@ -693,7 +727,7 @@ private struct RulesPane: View {
                             Toggle("Main tile", isOn: Binding(
                                 get: { rule.master ?? false },
                                 // An explicit false, so a later rule can override an earlier "main tile" one.
-                                set: { model.config.rules[index].master = $0 }
+                                set: { on in edit(index) { $0.master = on } }
                             ))
                             .disabled(rule.float == true)
                         }
@@ -704,7 +738,7 @@ private struct RulesPane: View {
             } header: {
                 Text("App rules")
             } footer: {
-                Text("Float keeps an app's windows out of the tiles. Otherwise, new windows of that app open on the display you pick, optionally in the main tile. The last matching rule wins. ⌃⌥F floats or tiles any single window.")
+                Footnote("Float keeps an app's windows out of the tiles. Otherwise, new windows of that app open on the display you pick, optionally in the main tile. The last matching rule wins.")
             }
             Section {
                 HStack {
@@ -745,16 +779,19 @@ private struct RulesPane: View {
     private func text(_ index: Int, _ field: WritableKeyPath<WindowRule, String?>) -> Binding<String> {
         Binding(
             get: { model.config.rules.indices.contains(index) ? model.config.rules[index][keyPath: field] ?? "" : "" },
-            set: { model.config.rules[index][keyPath: field] = $0.isEmpty ? nil : $0 }
+            set: { value in edit(index) { $0[keyPath: field] = value.isEmpty ? nil : value } }
         )
+    }
+
+    /// The rule may have been deleted, here or in the config file, while its row was still on screen.
+    private func edit(_ index: Int, _ change: (inout WindowRule) -> Void) {
+        guard model.config.rules.indices.contains(index) else { return }
+        change(&model.config.rules[index])
     }
 }
 
 private struct AboutPane: View {
     @ObservedObject var model: SettingsModel
-    /// The Tiles website, where the privacy policy and terms live.
-    static let site = URL(string: "https://i-tilesapp.vercel.app/")!
-
     var body: some View {
         VStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
@@ -783,16 +820,16 @@ private struct AboutPane: View {
             HStack {
                 Link("GitHub", destination: AppDelegate.repoURL)
                 Text("·").foregroundStyle(.secondary)
-                Link("Privacy", destination: Self.site.appendingPathComponent("privacy.html"))
+                Link("Privacy", destination: AppDelegate.repoURL.appendingPathComponent("blob/main/PRIVACY.md"))
                 Text("·").foregroundStyle(.secondary)
-                Link("Terms", destination: Self.site.appendingPathComponent("terms.html"))
+                Link("Terms", destination: AppDelegate.repoURL.appendingPathComponent("blob/main/TERMS.md"))
                 Text("·").foregroundStyle(.secondary)
                 Link("Report an Issue", destination: AppDelegate.repoURL.appendingPathComponent("issues"))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Opening About looks for a newer version straight away.
-        .onAppear { model.updater.check() }
+        // Opening About looks for a newer version straight away, unless you've switched that off.
+        .onAppear { if model.config.checkForUpdates { model.updater.check() } }
     }
 }
 
@@ -800,12 +837,22 @@ private struct DashboardPane: View {
     @ObservedObject var model: SettingsModel
 
     private var windowCount: Int { model.live.reduce(0) { $0 + $1.tiles.count } }
+    private var snaps: Bool { model.config.mode == .snap }
+    private var isTiling: Bool { model.trusted && model.config.enabled }
+
+    private var state: (text: String, color: Color) {
+        if !model.trusted { return (NSLocalizedString("Waiting for Accessibility access", comment: "Dashboard"), .orange) }
+        if !model.config.enabled { return (NSLocalizedString("Tiling is paused", comment: "Dashboard"), .secondary) }
+        if snaps { return (NSLocalizedString("Snap mode: windows stay where you put them", comment: "Dashboard"), .green) }
+        return (String(format: NSLocalizedString("Windows tiled: %d", comment: "Dashboard"), windowCount), .green)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
                 if !model.trusted { permissionBanner }
+                ForEach(model.conflicts) { conflict in banner(conflict) }
                 ForEach(model.live) { display in displayCard(display) }
                 actions
                 tips
@@ -820,11 +867,8 @@ private struct DashboardPane: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Tiles").font(.title.bold())
                 HStack(spacing: 6) {
-                    Circle().fill(model.config.enabled ? Color.green : Color.secondary).frame(width: 8, height: 8)
-                    Text(model.config.enabled
-                         ? "Tiling \(windowCount) window\(windowCount == 1 ? "" : "s") on \(model.live.count) display\(model.live.count == 1 ? "" : "s")"
-                         : "Tiling is paused")
-                        .foregroundStyle(.secondary)
+                    Circle().fill(state.color).frame(width: 8, height: 8)
+                    Text(state.text).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -850,15 +894,42 @@ private struct DashboardPane: View {
         .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    /// Something else on this Mac that moves windows too.
+    private func banner(_ conflict: Conflict) -> some View {
+        HStack {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(conflict.title)
+                Text(conflict.text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button("Hide") { conflict.hide(); model.conflicts.removeAll { $0 == conflict } }
+            if conflict.isMacOSSetting {
+                Button("Open Settings…") { NSWorkspace.shared.open(Conflict.settingsURL) }
+            }
+        }
+        .padding(14)
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func emptyText(_ display: TilingManager.DisplayStatus) -> LocalizedStringKey {
+        if !model.trusted { return "Waiting for Accessibility access" }
+        if !model.config.enabled { return "Tiling is paused. Turn it on to arrange these windows." }
+        if display.layout == .float || snaps { return "Windows stay where you put them. Drag one to a screen edge to snap it." }
+        return "No windows on this display."
+    }
+
     private func displayCard(_ display: TilingManager.DisplayStatus) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Image(systemName: "display")
                 Text(display.name).font(.headline)
-                Text("\(display.tiles.count) window\(display.tiles.count == 1 ? "" : "s")").foregroundStyle(.secondary)
+                if isTiling, display.windows > 0 {
+                    Text(display.windows == 1 ? "1 window" : "\(display.windows) windows").foregroundStyle(.secondary)
+                }
                 Spacer()
                 if display.workspaces.count > 1 {
-                    Picker("Workspace", selection: Binding(
+                    Picker("Desktop", selection: Binding(
                         get: { display.workspace },
                         set: { model.showWorkspace($0, display.id) }
                     )) {
@@ -867,7 +938,7 @@ private struct DashboardPane: View {
                         }
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    .help("Workspaces on this display")
+                    .help("Desktops on this display")
                 }
                 Menu(display.layout.displayName) {
                     ForEach(LayoutKind.allCases, id: \.self) { kind in
@@ -875,11 +946,10 @@ private struct DashboardPane: View {
                     }
                 }
                 .fixedSize()
+                .disabled(!isTiling || snaps)
             }
             if display.tiles.isEmpty {
-                Text(LocalizedStringKey(display.layout == .float || model.config.mode == .snap
-                     ? "Windows stay where you put them. Drag one to a screen edge to snap it."
-                     : "No windows on this display."))
+                Text(emptyText(display))
                     .foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 120)
             } else {
                 let tiles = Self.merged(display.tiles)
@@ -910,9 +980,9 @@ private struct DashboardPane: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
             action("Find Window", "magnifyingglass", .findWindow)
             action("Shortcuts", "keyboard", .showShortcuts)
-            action("Retile", "arrow.triangle.2.circlepath", .retile)
-            action("Save Scene", "square.and.arrow.down", .saveScene)
-            action("Restore Scene", "clock.arrow.circlepath", .restoreScene)
+            action("Tidy Up", "arrow.triangle.2.circlepath", .retile)
+            action("Save This Setup", "square.and.arrow.down", .saveScene)
+            action("Put Windows Back", "clock.arrow.circlepath", .restoreScene)
             action("Next Layout", "rectangle.split.3x1", .nextLayout)
         }
     }
@@ -924,13 +994,17 @@ private struct DashboardPane: View {
         .controlSize(.large)
     }
 
+    private func hint(_ command: Command) -> String {
+        "\(model.config.label(for: command))  \(NSLocalizedString(command.title, comment: "Command"))"
+    }
+
     private var tips: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Handy shortcuts").font(.headline)
             Group {
-                Text("⌃⌥ + arrows  focus a window   ·   ⌃⌥⇧ + arrows  swap")
-                Text("⌃⌥Space  next layout   ·   ⌃⌥M  fill the screen   ·   ⌃⌥F  float")
-                Text("⌃⌥1–9  switch desktop   ·   ⌃⌥⇧1–9  send the window there   ·   ⌃⌥/  all shortcuts")
+                Text(verbatim: hint(.nextLayout) + "   ·   " + hint(.toggleZoom))
+                Text(verbatim: hint(.toggleFloat) + "   ·   " + hint(.findWindow))
+                Text(verbatim: hint(.workspace(2)) + "   ·   " + hint(.showShortcuts))
                 Text("Drag a window onto another to swap them; hold ⌥ to stack them instead.")
             }
             .font(.callout).foregroundStyle(.secondary)
@@ -959,9 +1033,9 @@ private struct ProfilesPane: View {
             } header: {
                 Text("Save your settings")
             } footer: {
-                Text("A profile is a snapshot of every setting: layouts, gaps, colours, shortcuts and rules. Your current settings already save automatically.")
+                Footnote("A profile is a snapshot of every setting: layouts, gaps, colours, shortcuts and rules. Your current settings already save automatically.")
             }
-            Section("Saved profiles") {
+            Section {
                 if model.profiles.isEmpty {
                     Text("No profiles yet.").foregroundStyle(.secondary)
                 }
@@ -973,8 +1047,13 @@ private struct ProfilesPane: View {
                         Button("Apply") { model.applyProfile(profile) }
                         Button(role: .destructive) { model.deleteProfile(profile) } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless)
+                            .accessibilityLabel("Delete \(profile)")
                     }
                 }
+            } header: {
+                Text("Saved profiles")
+            } footer: {
+                Footnote("Applying a profile or importing settings first saves what you have now as “Before last change”.")
             }
             Section("Move settings between Macs") {
                 HStack {
@@ -1017,7 +1096,7 @@ private struct PreviewPanel: View {
             LayoutPreview(kind: kind, area: area, count: model.windowCount, parameters: model.config.layout, accent: model.accent)
                 .frame(height: 200)
             HStack {
-                Text("\(kind.displayName) on this display").foregroundStyle(.secondary)
+                Text("\(kind.displayName) on this display").foregroundStyle(.secondary).help(LocalizedStringKey(kind.summary))
                 Spacer()
                 Stepper("\(model.windowCount) windows", value: $model.windowCount, in: 1...12)
             }
@@ -1048,6 +1127,8 @@ private struct LayoutGrid: View {
                                                                        lineWidth: selection == kind ? 2 : 1))
                 }
                 .buttonStyle(.plain)
+                .help(LocalizedStringKey(kind.summary))
+                .accessibilityAddTraits(selection == kind ? .isSelected : [])
             }
         }
     }
@@ -1107,17 +1188,28 @@ struct TilesCanvas: View {
 
 /// Click, press keys, done. Esc cancels.
 private struct ShortcutRecorder: View {
+    /// Stops whichever one is listening.
+    static var stopCurrent: (() -> Void)?
+
+    let title: String
     let shortcuts: [Shortcut]
     let onChange: (Shortcut?) -> Void
     @State private var recording = false
     @State private var monitor: Any?
+    /// The last key press can't be a shortcut: say what's missing.
+    @State private var hint = false
+
+    private var label: String {
+        if recording { return NSLocalizedString(hint ? "Add ⌃, ⌥ or ⌘" : "Press keys…", comment: "Shortcut recorder") }
+        if shortcuts.isEmpty { return NSLocalizedString("Record", comment: "Shortcut recorder") }
+        return shortcuts.map(\.description).joined(separator: "  ")
+    }
 
     var body: some View {
         HStack(spacing: 6) {
-            Button(recording ? "Press keys…" : (shortcuts.isEmpty ? "Record" : shortcuts.map(\.description).joined(separator: "  "))) {
-                recording ? stop() : start()
-            }
-            .frame(minWidth: 120)
+            Button(label) { recording ? stop() : start() }
+                .frame(minWidth: 120)
+                .accessibilityLabel("\(NSLocalizedString(title, comment: "Command")), \(label)")
             if !shortcuts.isEmpty {
                 Button { onChange(nil) } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.borderless)
@@ -1129,7 +1221,10 @@ private struct ShortcutRecorder: View {
     }
 
     private func start() {
+        Self.stopCurrent?()
+        Self.stopCurrent = { stop() }
         recording = true
+        hint = false
         // Tiles' own global shortcuts would swallow the keys before this window sees them.
         NotificationCenter.default.post(name: .tilesShortcutRecording, object: true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -1138,6 +1233,8 @@ private struct ShortcutRecorder: View {
             } else if let shortcut = Shortcut(event: event) {
                 onChange(shortcut)
                 stop()
+            } else {
+                hint = true
             }
             return nil
         }
@@ -1146,6 +1243,7 @@ private struct ShortcutRecorder: View {
     private func stop() {
         guard recording else { return }
         recording = false
+        Self.stopCurrent = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         NotificationCenter.default.post(name: .tilesShortcutRecording, object: false)
@@ -1166,7 +1264,7 @@ extension Shortcut {
         if flags.contains(.option) { mods.insert(.option) }
         if flags.contains(.control) { mods.insert(.control) }
         if flags.contains(.shift) { mods.insert(.shift) }
-        guard !mods.isEmpty else { return nil }
+        guard Shortcut.isUsable(mods, key: key) else { return nil }
         self.init(modifiers: mods, key: key)
     }
 }

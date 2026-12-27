@@ -1,4 +1,5 @@
 import Carbon
+import Foundation
 import TilesCore
 
 /// System-wide keyboard shortcuts via Carbon's RegisterEventHotKey. Works
@@ -37,21 +38,15 @@ final class HotKeyCenter {
         if let handlerRef { RemoveEventHandler(handlerRef) }
     }
 
-    /// Returns false if the key is unknown or another app already owns the shortcut.
+    /// Returns false if the key is unknown or the shortcut is already taken.
     @discardableResult
     func register(_ shortcut: Shortcut, action: @escaping () -> Void) -> Bool {
         guard let keyCode = KeyCodes.code(for: shortcut.key) else { return false }
-        var mods: UInt32 = 0
-        if shortcut.modifiers.contains(.command) { mods |= UInt32(cmdKey) }
-        if shortcut.modifiers.contains(.option) { mods |= UInt32(optionKey) }
-        if shortcut.modifiers.contains(.control) { mods |= UInt32(controlKey) }
-        if shortcut.modifiers.contains(.shift) { mods |= UInt32(shiftKey) }
-
         let id = nextID
         nextID += 1
         var ref: EventHotKeyRef?
         let status = RegisterEventHotKey(
-            UInt32(keyCode), mods,
+            UInt32(keyCode), Self.carbonModifiers(shortcut.modifiers),
             EventHotKeyID(signature: HotKeyCenter.signature, id: id),
             GetApplicationEventTarget(), 0, &ref
         )
@@ -70,15 +65,97 @@ final class HotKeyCenter {
     fileprivate func fire(_ id: UInt32) {
         actions[id]?()
     }
+
+    private static func carbonModifiers(_ modifiers: Shortcut.Modifiers) -> UInt32 {
+        var mods = 0
+        if modifiers.contains(.command) { mods |= cmdKey }
+        if modifiers.contains(.option) { mods |= optionKey }
+        if modifiers.contains(.control) { mods |= controlKey }
+        if modifiers.contains(.shift) { mods |= shiftKey }
+        return UInt32(mods)
+    }
+
+    /// The ones macOS uses for itself (Mission Control, screenshots, keyboard language…). It gets the
+    /// keys first, so Tiles never hears about them.
+    static func usedByMacOS(_ shortcuts: [Shortcut]) -> [Shortcut] {
+        var list: Unmanaged<CFArray>?
+        guard CopySymbolicHotKeys(&list) == noErr, let keys = list?.takeRetainedValue() as? [[String: Any]] else { return [] }
+        let taken = Set(keys.compactMap { key -> [Int]? in
+            guard key[kHISymbolicHotKeyEnabled] as? Bool == true,
+                  let code = key[kHISymbolicHotKeyCode] as? Int, let mods = key[kHISymbolicHotKeyModifiers] as? Int else { return nil }
+            return [code, mods]
+        })
+        return shortcuts.filter { shortcut in
+            guard let code = KeyCodes.code(for: shortcut.key),
+                  taken.contains([code, Int(carbonModifiers(shortcut.modifiers))]) else { return false }
+            // ⌃⌥Space switches keyboard language, which only does something with two of them.
+            return shortcut.key != "space" || KeyCodes.languages > 1
+        }
+    }
 }
 
-/// Maps key names from the config file to macOS virtual key codes (ANSI layout positions).
+/// Maps key names from the config file to macOS virtual key codes. Letters are wherever the keyboard
+/// in use has them, so ⌃⌥Z is the key marked Z on a German keyboard too. So is punctuation on a keyboard
+/// that has all of it (Dvorak, Colemak). Everything else is a position.
 enum KeyCodes {
-    static func code(for key: String) -> Int? { table[key] }
+    static func code(for key: String) -> Int? {
+        if isLetter(key) || (punctuation.contains(key) && punctuation.isSubset(of: typed.values)),
+           let hit = typed.first(where: { $0.value == key }) { return hit.key }
+        return table[key]
+    }
 
     /// Reverse lookup for the shortcut recorder. "+" and "enter" are aliases, so skip them.
+    /// Nil for a key that has no name here, such as "," on a French keyboard.
     static func name(for code: Int) -> String? {
-        table.first { $0.value == code && $0.key != "+" && $0.key != "enter" }?.key
+        if let letter = typed[code], isLetter(letter) { return letter }
+        return table.keys.first { $0 != "+" && $0 != "enter" && self.code(for: $0) == code }
+    }
+
+    /// What's printed on the key, for showing a shortcut: "/" is the "-" key in Germany.
+    static func label(for key: String) -> String {
+        guard key.count == 1, key.rangeOfCharacter(from: .alphanumerics) == nil,
+              let code = code(for: key), let typed = typed[code] else { return key.uppercased() }
+        return typed.uppercased().count == typed.count ? typed.uppercased() : typed
+    }
+
+    /// How many keyboard languages you can switch between.
+    static var languages: Int {
+        let filter: [String: Any] = [kTISPropertyInputSourceCategory as String: kTISCategoryKeyboardInputSource as String,
+                                     kTISPropertyInputSourceIsSelectCapable as String: true]
+        guard let list = TISCreateInputSourceList(filter as CFDictionary, false)?.takeRetainedValue() else { return 1 }
+        return CFArrayGetCount(list)
+    }
+
+    /// Key code → what it types without modifiers, on the keyboard in use.
+    private static var typed: [Int: String] = readKeyboard()
+
+    /// Call when the keyboard language changes. True if any key moved.
+    static func followKeyboard() -> Bool {
+        let now = readKeyboard()
+        defer { typed = now }
+        return now != typed
+    }
+
+    private static let punctuation: Set<String> = ["-", "=", "[", "]", ";", "'", ",", ".", "/", "\\", "`"]
+
+    private static func isLetter(_ key: String) -> Bool { key.count == 1 && ("a"..."z").contains(key) }
+
+    private static func readKeyboard() -> [Int: String] {
+        guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let pointer = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return [:] }
+        let data = Unmanaged<CFData>.fromOpaque(pointer).takeUnretainedValue() as Data
+        var result: [Int: String] = [:]
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            guard let layout = raw.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return }
+            for code in 0...50 {
+                var dead: UInt32 = 0, length = 0
+                var chars = [UniChar](repeating: 0, count: 4)
+                let status = UCKeyTranslate(layout, UInt16(code), UInt16(kUCKeyActionDisplay), 0, UInt32(LMGetKbdType()),
+                                            OptionBits(kUCKeyTranslateNoDeadKeysMask), &dead, chars.count, &length, &chars)
+                if status == noErr, length > 0 { result[code] = String(utf16CodeUnits: chars, count: length).lowercased() }
+            }
+        }
+        return result
     }
 
     private static let table: [String: Int] = [

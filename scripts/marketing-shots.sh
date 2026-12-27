@@ -30,6 +30,11 @@ shot() { # name [seconds to wait first]
 if [ "${MARKETING_CI:-0}" = "1" ]; then
   defaults write com.apple.dock autohide -bool true && killall Dock || true
   defaults write com.apple.finder CreateDesktop -bool false && killall Finder || true
+  defaults write io.github.vannaenae.tiles didShowTour -bool true # no welcome tour over the windows
+  # macOS's own window tiling off, as Tiles recommends; otherwise its dashboard says so.
+  for key in EnableTilingByEdgeDrag EnableTopTilingByEdgeDrag EnableTilingOptionAccelerator; do
+    defaults write com.apple.WindowManager $key -bool false
+  done
   if command -v displayplacer >/dev/null; then
     displayplacer list > "$OUT/displays-before.txt" 2>&1 || true
     # Prefer a HiDPI (Retina) mode at least 1280 points wide, then the most pixels, then 16:10.
@@ -166,6 +171,39 @@ sleep 2
 sleep 2
 "$TILES" restore-scene
 shot 03-scene-restored 1
+
+# --- Setups: a laptop view and a desk view, with a pretend monitor (CI only) ----------------
+MONITOR="${MARKETING_MONITOR:-}"
+if [ -x "$MONITOR" ]; then
+  plug_in() { "$MONITOR" & monitor=$!; sleep 8; }
+  unplug() { kill "$monitor"; wait "$monitor" 2>/dev/null; }
+  plug_in
+  "$TILES" layout-columns
+  for _ in 1 2; do "$TILES" move-to-next-display; sleep 2; "$TILES" focus-left; sleep 1; done
+  "$TILES" save-scene
+  sleep 2
+  unplug; sleep 8
+  # Name them, as you would by clicking the name in Settings.
+  pkill -x Tiles; sleep 2
+  python3 - "$HOME/Library/Application Support/Tiles/scenes.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+s = json.load(open(p))
+for scene in s["scenes"].values():
+    scene["name"] = "Laptop" if len(scene["displays"]) == 1 else "Desk"
+json.dump(s, open(p, "w"), indent=2)
+PY
+  open /Applications/Tiles.app; sleep 6
+  plug_in
+  screencapture -x "$OUT/06-plugged-in.png" "$OUT/06-plugged-in-monitor.png" # one file per screen
+  unplug
+  shot 07-unplugged 4
+  sleep 6
+  open /Applications/Tiles.app; sleep 3
+  [ -n "$KEYS" ] && "$KEYS" click Tiles Setups
+  shot 08-setups 2
+  [ -n "$KEYS" ] && "$KEYS" click Tiles Dashboard
+fi
 
 # --- The Tiles window (Dashboard), light then dark purple ---------------------------------
 open /Applications/Tiles.app   # opening it again shows the Dashboard

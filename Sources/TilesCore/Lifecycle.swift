@@ -71,8 +71,11 @@ public enum UpdatePhase: Equatable, Codable {
     }
 
     /// Result of a check: `latest` is the newest release on GitHub, nil if unreachable.
-    public static func checked(latest: String?, current: String) -> UpdatePhase {
-        guard let latest else { return .offline }
+    /// `known` is an update found earlier: being offline for a moment doesn't make it go away.
+    public static func checked(latest: String?, current: String, known: String? = nil) -> UpdatePhase {
+        guard let latest else { return known.map { .available(version: $0) } ?? .offline }
+        // A mistyped tag ("vv1.2.3") would otherwise be offered forever.
+        guard latest.allSatisfy({ $0.isNumber || $0 == "." }) else { return .upToDate }
         return Version.isNewer(latest, than: current) ? .available(version: latest) : .upToDate
     }
 
@@ -85,7 +88,7 @@ public enum UpdatePhase: Equatable, Codable {
         case .offline: return "Couldn't reach GitHub"
         case .available(let v): return "Tiles \(v) is available"
         case .downloading(let v): return "Downloading Tiles \(v)…"
-        case .failed: return "The update couldn't be downloaded or verified"
+        case .failed: return "The update didn't work. Try again, or download it from GitHub"
         case .installing(let v): return "Installing Tiles \(v)…"
         }
     }
@@ -135,10 +138,10 @@ public struct StatusSnapshot: Codable, Equatable {
         self.update = update
         self.configError = configError
         self.displays = displays
-        self.problem = Self.problem(phase: phase, tilingEnabled: tilingEnabled, configError: configError)
+        self.problem = Self.problem(phase: phase, tilingEnabled: tilingEnabled, mode: mode, configError: configError)
     }
 
-    static func problem(phase: AppPhase, tilingEnabled: Bool, configError: String?) -> String? {
+    static func problem(phase: AppPhase, tilingEnabled: Bool, mode: TilingMode = .automatic, configError: String?) -> String? {
         switch phase {
         case .launching: return "Tiles is starting."
         case .needsPermission, .permissionLost:
@@ -146,6 +149,7 @@ public struct StatusSnapshot: Codable, Equatable {
         case .running:
             if !tilingEnabled { return "Tiling is switched off. Press ⌃⌥T or use the menu bar icon." }
             if let configError { return "The config file has an error (\(configError)); Tiles is using the last good settings." }
+            if mode == .snap { return "Snap mode is on: windows only move when you drag them to a screen edge. Choose Automatic in Tiles → General to have them arranged for you." }
             return nil
         }
     }
