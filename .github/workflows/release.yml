@@ -9,6 +9,10 @@ on:
       version:
         description: "Version to release, e.g. 0.1.0"
         required: true
+      publish:
+        description: "Publish it. Untick for a trial: build, sign and notarize, then stop"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -40,7 +44,7 @@ jobs:
         run: swift test
 
       # Signs with the Developer ID certificate when it exists, so macOS keeps the
-      # Accessibility permission across updates. Not notarized: the first launch by hand needs "Open Anyway".
+      # Accessibility permission across updates.
       - name: Import Developer ID certificate
         if: ${{ env.HAS_CERTIFICATE == 'true' }}
         env:
@@ -64,11 +68,35 @@ jobs:
       - name: Package app
         run: |
           VERSION="${VERSION#v}" ./scripts/build-app.sh
+          # The app and install.sh refuse updates that aren't signed by this team, so never publish one.
+          codesign --verify --deep --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "GQ638955FB"' dist/Tiles.app
+
+      # Apple scans the app, then the ticket is attached to it so it opens without a warning, even offline.
+      # If Apple turns it down, or a NOTARY_ secret is missing, nothing is published.
+      - name: Notarize
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          for name in NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+            [ -n "${!name}" ] || { echo "The secret $name is missing"; exit 1; }
+          done
+          KEY="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$KEY"' EXIT
+          echo "$NOTARY_KEY" > "$KEY"
+          ZIP="$(ls dist/Tiles-*.zip)"
+          xcrun notarytool submit "$ZIP" --key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait --timeout 30m
+          xcrun stapler staple dist/Tiles.app   # fails if Apple turned it down
+          spctl --assess --type execute --verbose dist/Tiles.app
+          rm "$ZIP"
+          ditto -c -k --keepParent dist/Tiles.app "$ZIP"
+
+      - name: Name the downloads
+        run: |
           # Stable names so .../releases/latest/download/<name> always works.
           cp dist/Tiles-*.zip dist/Tiles.zip
           cp scripts/install.sh dist/install.sh
-          # The app and install.sh refuse updates that aren't signed by this team, so never publish one.
-          codesign --verify --deep --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "GQ638955FB"' dist/Tiles.app
 
       # Signing is done: remove the key before any third-party code runs.
       - name: Remove signing keychain
@@ -76,6 +104,7 @@ jobs:
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
 
       - name: Publish release
+        if: ${{ github.event_name == 'push' || inputs.publish }}
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ env.TAG }}
@@ -97,9 +126,7 @@ jobs:
             ## Install by hand
             1. Download **Tiles-*.zip** below and unzip it.
             2. Drag **Tiles.app** into Applications.
-            3. First launch only: open Tiles, close the warning, then click **Open Anyway** in
-               System Settings → Privacy & Security. (macOS 13 and 14: right-click Tiles.app → **Open** → **Open**.)
-               If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/Tiles.app` in Terminal.
+            3. Open Tiles. The first time, macOS asks if you're sure; click **Open**.
             4. Allow Tiles in System Settings → Privacy & Security → Accessibility.
 
             Tiles opens its dashboard on first launch. After that it lives in the menu bar.
